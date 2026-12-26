@@ -1,86 +1,121 @@
+<div align="center">
+
 # WritersNook
 
-A desktop writing companion for personal use that keeps all of its data on your computer.
+**A dark, quiet desk for your stories.**
 
-> **Status:** projects, stories, chapters, characters, places, wiki, links, graph, search, margin notes and Word/PDF export all work. Next up: focus mode, version history and a Windows installer.
+A desktop app for writing chapters and keeping track of the characters, places and secrets behind them.<br>
+Everything you write stays on your own computer.
 
-Roadmap and technical decisions: [PLAN.md](PLAN.md). Design rules: [DESIGN.md](DESIGN.md) (both in Turkish).
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-noncommercial-451d6e?style=flat-square&labelColor=0f0618)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-65309c?style=flat-square&labelColor=0f0618)](CONTRIBUTING.md)
+[![Built with Electron](https://img.shields.io/badge/built_with-Electron-8556b8?style=flat-square&labelColor=0f0618)](https://www.electronjs.org)
 
-## Running it
+[Features](#features) · [Getting started](#getting-started) · [Guide](docs/guide.md) · [Contributing](#contributing)
 
-Requires Node.js 22.12 or later.
+<img src="docs/screenshots/library.png" alt="The library: four books with dark violet covers and handwritten titles" width="820">
 
-| Command | What it does |
-|---|---|
-| `npm install` | Installs dependencies (once) |
-| `npm run dev` | Opens the app in development mode |
-| `npm run typecheck` | Type check |
-| `npm test` | Unit tests |
-| `npm run test:e2e` | Builds the app and tests it in a real window |
+</div>
 
-## Menus
+## Hello, and welcome in
 
-- Projects are on the far left. Next to them are the open project's stories, chapters, characters, places and wiki.
-- The two buttons at the left of the top bar, or `Ctrl+1` and `Ctrl+2`, show and hide the menus.
+Stories get complicated. Someone's eyes change colour in chapter nine, a village moves two valleys north, and nobody remembers who had the key.
 
-## Images
+WritersNook keeps the writing and the world behind it in one place. Type `@` in a chapter to link a character, hover over the name to remember who they are, and open the graph to see how everyone is tangled together. No account, no cloud, no tracking.
 
-- **Cover** under a project in the library, or the image itself on a page, adds or edits an image.
-- Cropping never changes the original file, so you can adjust the frame later.
+It is a small personal project, built for one writer's desk and shared in case it suits yours too.
 
-## Linking in your text
+## Features
 
-- Type `@`, start the name, then pick with the arrow keys and Enter.
-- To link words you have already written, select them and press **Link**.
-- Hover over a link for a preview, Ctrl+click to open its page.
-- Renaming a page does not change your text, and the link is kept.
+### Write without the clutter
 
-## Chapter openings
+Bold, italics, headings, quotes, scene breaks and drop caps, with autosave and a quiet word count in the corner. Leave margin notes for your future self; they never end up in the exported book.
 
-- **Add image** above the chapter title adds a wide image.
-- Double-click the first letter of a paragraph to turn it into a drop cap, and again to turn it back. **Drop cap** in the top bar does the same. New chapters start with one.
+<img src="docs/screenshots/writing.png" alt="A chapter open in the editor, with a margin note beside it" width="820">
 
-## Graph
+### Remember who is who
 
-- **Graph** at the bottom of the second menu draws how characters, places, wiki pages and chapters are connected.
-- Click to see an item's links, double-click to open its page. Drag to rearrange; the layout is remembered.
+Link characters, places and wiki pages from your text. Hover for a preview, Ctrl+click to open the page. Rename someone later and the links still hold.
 
-## Search
+<img src="docs/screenshots/preview.png" alt="A preview card for the character Isolde, opened from her name in the text" width="820">
 
-- **Ctrl+Shift+F** or the magnifier searches every chapter, character, place, wiki page and note. Accents are ignored: "isik" also finds "ışık".
-- **Ctrl+F** searches the open page only. Enter goes to the next match, Esc closes it.
+### Give everyone a face
 
-## Notes
+Add your own pictures, or keep the drawings the app gives each page. Your pictures rest in black and white and show their colours when you point at them.
 
-- Select some text and press **Note** in the top bar (Ctrl+Shift+M). With nothing selected, the note belongs to the whole page.
-- A story's own page has notes at the bottom too.
-- Notes left empty are removed. Deleted notes come back with **Undo** or from the trash.
+<img src="docs/screenshots/characters.png" alt="The character gallery with violet silhouettes under gothic arches" width="820">
 
-## Export
+### See the whole web
 
-- **Export** on story, chapter, character, place and wiki pages creates a Word or PDF file. For a story you can choose which chapters to include.
-- Notes are not included.
+The graph draws the ties between characters, places, wiki pages and chapters. Pick one to see only what touches it.
 
-## Folders
+<img src="docs/screenshots/graph.png" alt="The graph with one character selected and their connections highlighted" width="820">
 
-| Path | Contents |
-|---|---|
-| `src/main/` | Window, database and file access |
-| `src/preload/` | Bridge between the interface and the main process |
-| `src/renderer/` | Interface |
-| `src/shared/` | Shared types |
-| `tests/` | Tests |
-| `design/` | Early screen sketches (reference) |
+### And also
 
-## Your data
+- Several projects, each with its own stories, sharing one cast and one world
+- A wiki for magic systems, languages, cultures and history
+- Search across everything you have written
+- Export to Word and PDF
+- Daily backups and a trash you can restore from
 
-Everything lives in a single SQLite file. Nothing you write is sent to the internet.
+The [guide](docs/guide.md) covers all of it, shortcuts included.
 
-- In development: `%APPDATA%\WritersNook-dev\writersnook.db`
-- In the installed app (installer still to come): `%APPDATA%\WritersNook\writersnook.db`
+## Getting started
 
-Images are copied to the `images` folder next to it. The daily backup does **not** include that folder, but the app never deletes an image from it. When moving to another computer, copy the database and both folders together.
+There is no installer yet, so for now you run WritersNook from its source code. It takes a few commands.
 
-The `backups` folder holds daily copies (`gunluk-*.db`, last 14 days) and copies made before database updates.
+**You need** [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org) 22.12 or later.
 
-**To restore a backup:** close the app, move `writersnook.db` and, if present, `writersnook.db-wal` and `writersnook.db-shm` to another folder, copy the backup you want to the same place and rename it `writersnook.db`.
+```bash
+git clone https://github.com/frauvate/writersnook.git
+cd writersnook
+npm install
+npm run dev
+```
+
+The first `npm install` also downloads Electron, which is over 100 MB. After that, `npm run dev` is all you need to open the app.
+
+**To update,** close the app and run this in the same folder:
+
+```bash
+git pull
+npm install
+```
+
+> [!NOTE]
+> WritersNook is developed and tested on Windows. It may well run on macOS and Linux, but nobody has checked yet. If you try it, [tell us how it went](https://github.com/frauvate/writersnook/issues).
+
+## Your words are yours
+
+Your writing lives in a single file on your computer, and the app never sends it anywhere. That also means nobody else has a copy, so back it up somewhere safe now and then. The guide explains [where it is and how to restore a backup](docs/guide.md#your-data).
+
+## What's next
+
+- [ ] Windows installer
+- [ ] Focus mode
+- [ ] Version history
+- [ ] Markdown export
+- [ ] Restoring a backup from inside the app
+
+Missing something? [Open an issue](https://github.com/frauvate/writersnook/issues/new/choose) and tell us about it.
+
+## Contributing
+
+You are welcome here, whether you write code, stories or both.
+
+- **Found a bug or have an idea?** [Open an issue](https://github.com/frauvate/writersnook/issues/new/choose). Rough notes are fine.
+- **Have an opinion?** Comment on any issue or pull request. How you actually write is useful to know.
+- **Want to change something?** Pull requests are welcome, small ones especially. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to get set up.
+
+First pull request ever? This is a fine place for it. Ask if you get stuck.
+
+## Built with
+
+[Electron](https://www.electronjs.org), [React](https://react.dev), [TypeScript](https://www.typescriptlang.org), [TipTap](https://tiptap.dev) and SQLite. Set in STIX Two Text, Grenze Gotisch, Italianno and Monsieur La Doulaise.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE). In short: use it, change it and share it freely for personal and other noncommercial purposes. Commercial use of the app or its code is not allowed.
+
+This is about the software. The stories you write with it belong to you alone.
