@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import type { EntryKind, EntrySummary } from '../../../shared/types'
 import { api, errorMessage, unwrap, useLoad } from '../api'
+import { EntryCard } from '../components/EntryCard'
 import { LoadError } from '../components/LoadError'
 import { Portrait } from '../components/Portrait'
 import { groupByCategory, kinds, titleOf } from '../entries'
@@ -50,14 +51,22 @@ export function Entries({ projectId, kind, onOpen }: Props) {
           <ul className={kind === 'wiki' ? 'contents' : 'gallery'} data-kind={kind}>
             {items.map((entry) => {
               const parent = parentOf(entry)
+              const place = parent && <span className="muted">Üst: {titleOf(parent)}</span>
+              if (kind !== 'wiki') {
+                return (
+                  <li key={entry.id}>
+                    <EntryCard entry={entry} onOpen={() => onOpen(entry.id)}>{place}</EntryCard>
+                  </li>
+                )
+              }
               return (
-                <li key={entry.id} className={kind === 'wiki' ? 'contents-row' : undefined}>
-                  <button className={kind === 'wiki' ? 'contents-main' : 'contents-main gallery-item'} onClick={() => onOpen(entry.id)}>
-                    {kind !== 'wiki' && <Portrait entry={entry} />}
+                <li key={entry.id} className="contents-row">
+                  <button className="contents-main" onClick={() => onOpen(entry.id)}>
                     <span className="contents-title">{titleOf(entry)}</span>
                     {entry.tagline && <span className="muted clamp">{entry.tagline}</span>}
-                    {parent && <span className="muted">Üst: {titleOf(parent)}</span>}
+                    {place}
                   </button>
+                  {entry.image && <div className="thumb"><Portrait entry={entry} /></div>}
                 </li>
               )
             })}

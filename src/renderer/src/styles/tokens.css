@@ -38,7 +38,8 @@
   --space-12: 3rem;
   --space-16: 4rem;
 
-  --sidebar-width: 16rem;
+  --projects-width: 13rem;
+  --contents-width: 17rem;
   --measure: 34rem;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

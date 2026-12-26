@@ -1,6 +1,5 @@
 import type { EntryKind, TrashItem } from '../../../shared/types'
 import { api, errorMessage, unwrap, useLoad } from '../api'
-import { Icon } from '../components/Icon'
 import { LoadError } from '../components/LoadError'
 import { kinds } from '../entries'
 import { UNTITLED_CHAPTER } from '../format'
@@ -13,7 +12,7 @@ const nameOf = ({ kind, title }: TrashItem) =>
   title || (kind in kinds ? kinds[kind as EntryKind].untitled : UNTITLED_CHAPTER)
 const date = new Intl.DateTimeFormat('tr', { dateStyle: 'long' })
 
-export function Trash({ onBack }: { onBack: () => void }) {
+export function Trash() {
   const { data: items, error, reload, setError } = useLoad(api.trash.list)
 
   async function restore(item: TrashItem) {
@@ -27,7 +26,6 @@ export function Trash({ onBack }: { onBack: () => void }) {
 
   return (
     <main className="library">
-      <button className="link" onClick={onBack}><Icon name="back" />Kitaplık</button>
       <h1>Çöp kutusu</h1>
       {error && <LoadError message={error} onRetry={reload} />}
       {items?.length === 0 && <p className="muted">Çöp kutusu boş.</p>}

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { ChapterSummary, EntryKind, EntrySummary, Story } from '../../../shared/types'
 import { api, errorMessage, unwrap, useLoad } from '../api'
+import { EntryCard } from '../components/EntryCard'
 import { ConfirmDelete } from '../components/EntryDialogs'
 import { Icon } from '../components/Icon'
 import { LoadError } from '../components/LoadError'
@@ -20,7 +21,7 @@ export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
   )
   const entries = useLoad(useCallback(() => api.entries.list(story.projectId), [story.projectId]))
   const linked = (kind: EntryKind) =>
-    entries.data?.filter((entry) => entry.kind === kind && entry.storyIds.includes(story.id)) ?? []
+    entries.data?.filter((entry) => entry.kind === kind && (entry.storyIds.includes(story.id) || entry.mentionedStoryIds.includes(story.id))) ?? []
   const [deleting, setDeleting] = useState<ChapterSummary | null>(null)
   const [dragged, setDragged] = useState<string | null>(null)
   const [target, setTarget] = useState<string | null>(null)
@@ -122,10 +123,12 @@ export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
         return items.length > 0 && (
           <section key={kind} className="linked">
             <h2>{kinds[kind].plural}</h2>
-            <ul>
+            <ul className={kind === 'wiki' ? undefined : 'gallery gallery-small'} data-kind={kind}>
               {items.map((entry) => (
                 <li key={entry.id}>
-                  <button className="link" onClick={() => onEntry(entry)}>{titleOf(entry)}</button>
+                  {kind === 'wiki'
+                    ? <button className="link" onClick={() => onEntry(entry)}>{titleOf(entry)}</button>
+                    : <EntryCard entry={entry} onOpen={() => onEntry(entry)} />}
                 </li>
               ))}
             </ul>

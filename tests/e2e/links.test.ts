@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest'
+import { app, body, click, fillForm, launch, main, menu, page, problems, remote, reportFailure, shot } from './helpers'
+
+async function addEntry(section: string, button: string, title: string, tagline: string) {
+  await menu(section)
+  await click(button)
+  await page.getByRole('textbox', { name: 'Ad', exact: true }).fill(title)
+  await page.getByRole('textbox', { name: 'Kısa tanım' }).fill(tagline)
+}
+
+test('@ bağları, geçtiği bölümler ve ilişkiler', { timeout: 55000 }, async () => {
+  reportFailure()
+  await launch()
+  await click('İlk projeni oluştur')
+  await fillForm('İskeletler Şatosu', '', 'Projeyi oluştur')
+  await page.locator('.volume').click()
+  await click('İlk hikayeni oluştur')
+  await fillForm('Kemik Bahçesi', '', 'Hikayeyi oluştur')
+  await addEntry('Karakterler', 'İlk karakterini oluştur', 'Itır', 'Şatonun son bekçisi')
+  await addEntry('Karakterler', 'Yeni karakter', 'Ömer Kalfa', 'Mezar taşlarını yontan usta')
+  await addEntry('Mekanlar', 'İlk mekanını oluştur', 'Çan Kulesi', 'Yüz yıldır kilitli')
+
+  await menu('Hikayeler')
+  await page.locator('.contents-main').click()
+  await click('İlk bölümü yaz')
+  await page.getByRole('textbox', { name: 'Bölüm adı' }).waitFor()
+  await page.keyboard.type('Eşik')
+  await page.keyboard.press('Enter')
+
+  // Klavyeyle seç; ek, bağın dışında kalmalı.
+  await page.keyboard.type('O gece @omer')
+  await page.getByRole('option', { name: 'Ömer Kalfa' }).waitFor()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type("'nın elleri titriyordu. @")
+  await page.locator('.options li').nth(2).waitFor()
+  await shot('12-oneri')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.type('ıt')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type(' kapıyı açtı. Yazışma adresi a@b değildi.')
+  expect(await page.getByRole('listbox').count()).toBe(0)
+  expect(await body().textContent()).toBe("O gece Ömer Kalfa'nın elleri titriyordu. Itır kapıyı açtı. Yazışma adresi a@b değildi.")
+  expect(await page.locator('.entry-link').allTextContents()).toEqual(['Ömer Kalfa', 'Itır'])
+
+  // Escape listeyi kapatır, @ metinde kalır, Enter yeni paragraf açar.
+  await page.keyboard.type(' @')
+  await page.getByRole('listbox').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('listbox').waitFor({ state: 'detached' })
+  await page.keyboard.press('Backspace')
+
+  // Yazılmış bir sözcüğü sonradan bağla.
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('kule')
+  await page.keyboard.press('Shift+Home')
+  await click('Bağ')
+  await page.getByRole('combobox', { name: 'Bağlanacak kayıt' }).fill('çan')
+  await page.keyboard.press('Enter')
+  await page.locator('.entry-link', { hasText: 'kule' }).waitFor()
+
+  // Tıklayınca bilgi, oradan sayfaya, sonra bölüme dönüş.
+  await page.locator('.entry-link', { hasText: 'Itır' }).click()
+  await page.locator('.peek').getByText('Şatonun son bekçisi').waitFor()
+  await shot('13-bilgi')
+  await click('Sayfasını aç')
+  await page.getByRole('heading', { name: 'Geçtiği bölümler' }).waitFor()
+  expect(await main().getByLabel('Kemik Bahçesi').isDisabled()).toBe(true)
+
+  await click('İlişki ekle')
+  await page.getByLabel('Kiminle veya nereyle').selectOption({ label: 'Ömer Kalfa' })
+  await page.getByLabel('Ömer Kalfa, Itır için kim?').fill('ustası')
+  await page.getByLabel('Itır, Ömer Kalfa için kim?').fill('çırağı')
+  await click('İlişkiyi ekle')
+  await page.getByText('ustası').waitFor()
+  await click('İlişki ekle')
+  await page.getByLabel('Kiminle veya nereyle').selectOption({ label: 'Çan Kulesi' })
+  await page.getByLabel('Aralarındaki bağ').fill('gizlice yaşıyor')
+  await click('İlişkiyi ekle')
+  await page.getByText('gizlice yaşıyor').waitFor()
+  await shot('14-iliskiler')
+  await click('İlişkiyi kaldır: Çan Kulesi, gizlice yaşıyor')
+  await click('Geri al')
+  await click('Çan Kulesi')
+  await page.getByText('gizlice yaşıyor').waitFor()
+  await main().getByRole('button', { name: 'Eşik' }).click()
+
+  // Ad değişse de bağ kopmaz; Ctrl+tık doğrudan açar; bağ kaldırılınca metin kalır.
+  await page.locator('.entry-link', { hasText: 'Ömer Kalfa' }).click({ modifiers: ['Control'] })
+  await page.getByText('çırağı').waitFor()
+  await page.getByRole('textbox', { name: 'Ad', exact: true }).fill('Ömer Usta')
+  await click('Bölüme dön')
+  await page.locator('.entry-link', { hasText: 'Ömer Kalfa' }).click()
+  await page.locator('.peek').getByText('Ömer Usta').waitFor()
+  await click('Bağı kaldır')
+  await body().getByText('Ömer Kalfa').waitFor()
+  await app!.close()
+
+  await launch()
+  await page.locator('.volume').click()
+  await page.locator('.contents-main').click()
+  expect(await page.locator('.linked .contents-title').allTextContents()).toEqual(['Itır', 'Çan Kulesi'])
+  await page.locator('.contents-main').first().click()
+  await page.locator('.entry-link').nth(1).waitFor()
+  expect(await page.locator('.entry-link').allTextContents()).toEqual(['Itır', 'kule'])
+  expect(remote).toEqual([])
+  expect(problems).toEqual([])
+})

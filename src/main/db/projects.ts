@@ -3,9 +3,14 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Stores } from '../../shared/api'
 import type { EntryInput, Project } from '../../shared/types'
 import { cleanEntry as clean } from './input'
+import { pictureColumns, readPicture } from './picture'
 
 const COLUMNS =
-  'id, title, description, created_at AS createdAt, updated_at AS updatedAt'
+  'id, title, description, image, image_crop AS imageCrop, created_at AS createdAt, updated_at AS updatedAt'
+
+function toProject({ imageCrop, ...row }: Record<string, unknown>): Project {
+  return { ...row, image: readPicture({ ...row, imageCrop }) } as unknown as Project
+}
 
 export function projectStore(db: DatabaseSync): Stores['projects'] {
   function get(id: string): Project {
@@ -13,7 +18,7 @@ export function projectStore(db: DatabaseSync): Stores['projects'] {
       .prepare(`SELECT ${COLUMNS} FROM projects WHERE id = ? AND deleted_at IS NULL`)
       .get(id)
     if (!row) throw new Error('Proje bulunamadı.')
-    return { ...row } as unknown as Project
+    return toProject(row)
   }
 
   return {
@@ -21,7 +26,7 @@ export function projectStore(db: DatabaseSync): Stores['projects'] {
       const rows = db
         .prepare(`SELECT ${COLUMNS} FROM projects WHERE deleted_at IS NULL ORDER BY created_at, rowid`)
         .all()
-      return rows.map((row) => ({ ...row }) as unknown as Project)
+      return rows.map(toProject)
     },
 
     create(input: EntryInput): Project {
@@ -39,6 +44,13 @@ export function projectStore(db: DatabaseSync): Stores['projects'] {
       db.prepare(
         'UPDATE projects SET title = ?, description = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL'
       ).run(title, description, new Date().toISOString(), id)
+      return get(id)
+    },
+
+    setImage(id, image) {
+      const [name, crop] = pictureColumns(image)
+      db.prepare('UPDATE projects SET image = ?, image_crop = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL')
+        .run(name, crop, new Date().toISOString(), id)
       return get(id)
     },
 

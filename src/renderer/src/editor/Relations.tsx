@@ -1,0 +1,144 @@
+import { useCallback, useState, type FormEvent } from 'react'
+import type { EntrySummary, Relation } from '../../../shared/types'
+import { api, errorMessage, unwrap, useLoad } from '../api'
+import { kinds, titleOf } from '../entries'
+
+interface Props {
+  entry: EntrySummary
+  entries: EntrySummary[]
+  onEntry: (entry: EntrySummary) => void
+}
+
+/** Karakter-karakter ve karakter-mekan ilişkileri */
+export function Relations({ entry, entries, onEntry }: Props) {
+  const { data, error, setData, setError, reload } = useLoad(useCallback(() => api.relations.list(entry.id), [entry.id]))
+  const [adding, setAdding] = useState(false)
+  const [removed, setRemoved] = useState<Relation | null>(null)
+  const options = entries.filter(
+    (other) => other.id !== entry.id && (other.kind === 'character' || (entry.kind === 'character' && other.kind === 'location'))
+  )
+
+  async function attempt(action: () => Promise<void>) {
+    try {
+      await action()
+      setError(null)
+    } catch (cause) {
+      setError(errorMessage(cause))
+    }
+  }
+
+  return (
+    <section className="field">
+      <h2>İlişkiler</h2>
+      {data?.map((relation) => {
+        const target = entries.find((other) => other.id === relation.entry.id)
+        const title = titleOf(relation.entry)
+        return (
+          <div key={relation.id} className="relation">
+            <span>
+              <button className="link relation-name" disabled={!target} onClick={() => target && onEntry(target)}>{title}</button>
+              <span>{relation.label}</span>
+            </span>
+            <button
+              className="link"
+              aria-label={`İlişkiyi kaldır: ${title}, ${relation.label}`}
+              onClick={() => attempt(async () => {
+                await unwrap(api.relations.remove(relation.id))
+                setRemoved(relation)
+                await reload()
+              })}
+            >
+              Kaldır
+            </button>
+          </div>
+        )
+      })}
+      {removed && (
+        <p role="status">
+          İlişki kaldırıldı.{' '}
+          <button
+            className="link link-inline"
+            onClick={() => attempt(async () => {
+              await unwrap(api.relations.restore(removed.id))
+              setRemoved(null)
+              await reload()
+            })}
+          >
+            Geri al
+          </button>
+        </p>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+
+      {adding ? (
+        <RelationForm
+          entry={entry}
+          options={options}
+          onCancel={() => setAdding(false)}
+          onSubmit={(input) => attempt(async () => {
+            setData(await unwrap(api.relations.create(entry.id, input)))
+            setAdding(false)
+            setRemoved(null)
+          })}
+        />
+      ) : options.length > 0 ? (
+        <button className="link" onClick={() => setAdding(true)}>İlişki ekle</button>
+      ) : (
+        <p>İlişki kurmak için projeye bir karakter daha ekle.</p>
+      )}
+    </section>
+  )
+}
+
+function RelationForm({ entry, options, onSubmit, onCancel }: {
+  entry: EntrySummary
+  options: EntrySummary[]
+  onSubmit: (input: { otherId: string; label: string; reverseLabel: string }) => void
+  onCancel: () => void
+}) {
+  const [otherId, setOtherId] = useState('')
+  const [label, setLabel] = useState('')
+  const [reverseLabel, setReverseLabel] = useState('')
+  const other = options.find((option) => option.id === otherId)
+  const both = entry.kind === 'character' && other?.kind === 'character'
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    onSubmit({ otherId, label, reverseLabel: both ? reverseLabel : '' })
+  }
+
+  return (
+    <form className="relation-form" onSubmit={submit}>
+      <label className="field">
+        Kiminle{entry.kind === 'character' && ' veya nereyle'}
+        <select value={otherId} required autoFocus onChange={(e) => setOtherId(e.target.value)}>
+          <option value="" disabled>Seç</option>
+          {(['character', 'location'] as const).map((kind) => {
+            const group = options.filter((option) => option.kind === kind)
+            return group.length > 0 && (
+              <optgroup key={kind} label={kinds[kind].plural}>
+                {group.map((option) => <option key={option.id} value={option.id}>{titleOf(option)}</option>)}
+              </optgroup>
+            )
+          })}
+        </select>
+      </label>
+      {other && (
+        <label className="field">
+          {both ? `${titleOf(other)}, ${titleOf(entry)} için kim?` : 'Aralarındaki bağ'}
+          <input value={label} required placeholder={both ? 'örneğin babası' : 'örneğin burada yaşıyor'} onChange={(e) => setLabel(e.target.value)} />
+        </label>
+      )}
+      {both && (
+        <label className="field">
+          {titleOf(entry)}, {titleOf(other)} için kim?
+          <input value={reverseLabel} placeholder="Boşsa aynısı yazılır" onChange={(e) => setReverseLabel(e.target.value)} />
+        </label>
+      )}
+      <div className="row-actions">
+        <button type="submit" className="button" disabled={!other}>İlişkiyi ekle</button>
+        <button type="button" className="link" onClick={onCancel}>Vazgeç</button>
+      </div>
+    </form>
+  )
+}

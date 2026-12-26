@@ -1,6 +1,6 @@
 import type {
   Chapter, ChapterDraft, ChapterStatus, ChapterSummary, Entry, EntryDraft, EntryInput, EntryKind,
-  EntrySummary, Project, Story, TrashItem, TrashKind
+  EntrySummary, GraphData, Mentions, Picture, Project, Relation, RelationInput, Story, TrashItem, TrashKind
 } from './types'
 
 /** Main process'teki veri işlemleri. Arayüz bunların Promise'li halini görür (Api). */
@@ -9,6 +9,7 @@ export interface Stores {
     list(): Project[]
     create(input: EntryInput): Project
     update(id: string, input: EntryInput): Project
+    setImage(id: string, image: Picture | null): Project
     remove(id: string): null
   }
   stories: {
@@ -23,6 +24,7 @@ export interface Stores {
     create(storyId: string): ChapterSummary
     save(id: string, draft: ChapterDraft): ChapterSummary
     setStatus(id: string, status: ChapterStatus): ChapterSummary
+    setImage(id: string, image: Picture | null): Picture | null
     reorder(storyId: string, ids: string[]): null
     remove(id: string): null
   }
@@ -32,14 +34,25 @@ export interface Stores {
     get(id: string): Entry
     create(projectId: string, kind: EntryKind): EntrySummary
     save(id: string, draft: EntryDraft): EntrySummary
+    /** Bu kayda bağlanan bölümler ve sayfalar */
+    mentions(id: string): Mentions
     setParent(id: string, parentId: string | null): EntrySummary
     setStories(id: string, storyIds: string[]): EntrySummary
+    setImage(id: string, image: Picture | null): EntrySummary
     remove(id: string): null
   }
+  relations: {
+    list(entryId: string): Relation[]
+    create(entryId: string, input: RelationInput): Relation[]
+    remove(id: string): null
+    restore(id: string): null
+  }
+  graph: {
+    get(projectId: string): GraphData
+  }
   images: {
-    /** Dosya seçtirir ve kopyalar. Vazgeçilirse null döner. */
-    choose(entryId: string): Promise<EntrySummary | null>
-    clear(entryId: string): EntrySummary
+    /** Dosya seçtirir, kopyalar ve kopyanın adını döndürür. Vazgeçilirse null döner. */
+    pick(): Promise<string | null>
   }
   trash: {
     list(): TrashItem[]
@@ -49,11 +62,13 @@ export interface Stores {
 
 /** Köprüden geçmesine izin verilen işlemler. Burada olmayan bir şey arayüzden çağrılamaz. */
 export const methods = {
-  projects: ['list', 'create', 'update', 'remove'],
+  projects: ['list', 'create', 'update', 'setImage', 'remove'],
   stories: ['list', 'create', 'update', 'remove'],
-  chapters: ['list', 'get', 'create', 'save', 'setStatus', 'reorder', 'remove'],
-  entries: ['list', 'get', 'create', 'save', 'setParent', 'setStories', 'remove'],
-  images: ['choose', 'clear'],
+  chapters: ['list', 'get', 'create', 'save', 'setStatus', 'setImage', 'reorder', 'remove'],
+  entries: ['list', 'get', 'create', 'save', 'mentions', 'setParent', 'setStories', 'setImage', 'remove'],
+  relations: ['list', 'create', 'remove', 'restore'],
+  graph: ['get'],
+  images: ['pick'],
   trash: ['list', 'restore']
 } as const satisfies { [N in keyof Stores]: readonly (keyof Stores[N])[] }
 

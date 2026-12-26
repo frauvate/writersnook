@@ -13,6 +13,8 @@ Komutlar: `npm run dev`, `npm run typecheck`, `npm test`, `npm run test:e2e` (de
 - Yeni bir IPC çağrısı: `src/shared/api.ts` içindeki `Stores` tipine ve `methods` listesine, sonra `src/main/db/` içine eklenir. Yeni bir store ayrıca `src/main/index.ts` içinde kaydedilir. Main `Result` döndürür, renderer `unwrap` ile açar.
 - Yapı: Proje → Hikaye → Bölüm. Karakter, mekan ve wiki projeye aittir, hikayeler arasında paylaşılır.
 - Karakter, mekan ve wiki tek yapıdır (`entries`, `kind`). Arayüz farkları `src/renderer/src/entries.ts` içinde, tür başına ayrı ekran yazma.
+- Pencere düzeni `App.tsx` içinde: `ProjectsPane`, `Outline`, açık sayfa. Açık sayfa `nav.ts` içindeki `Place` ile belirlenir ve yalnızca `go()` ile değişir. Sayfa araçları `Topbar` ile üst çubuğa konur.
+- Menüler `useLive` ile kendini yeniler. Editöre verilen içeriği `useLive` ile yükleme, yazılanın üzerine gelir.
 - `design/`: salt okunur referans. Yerleşim fikirlerini al, **renkleri ve fontları alma**.
 
 ## Kurallar
@@ -28,6 +30,7 @@ Komutlar: `npm run dev`, `npm run typecheck`, `npm test`, `npm run test:e2e` (de
 **Lokal ve çevrimdışı**
 - Çalışma anında ağ isteği yok: CDN, uzak font, uzak görsel, telemetri kullanma. Fontları ve ikonları uygulamayla paketle. Chromium yazım denetimi sözlük indirdiği için kapalı, açma.
 - Görseller `images` klasörüne rastgele adla kopyalanır, veritabanında yalnızca dosya adı durur ve `nook-image:` şemasıyla gösterilir. Dosyalar silinmez, eski yedekler onlara ihtiyaç duyabilir.
+- Kırpma dosyayı değiştirmez: `image_crop` sütununda oran olarak durur, `PictureImage` ile gösterilir. Görseli başka yolla gösterme, kırpma atlanır.
 
 **Electron**
 - `contextIsolation` açık, `nodeIntegration` kapalı.
@@ -35,6 +38,8 @@ Komutlar: `npm run dev`, `npm run typecheck`, `npm test`, `npm run test:e2e` (de
 
 **Veri**
 - Bağlantılar kimlik (id) ile kurulur, isimle değil. İsim değişince bağlantı bozulmamalı.
+- Metin içi bağ bir işarettir (`EntryLink`, `entryId`), ayrı bir düğüm değildir: ad düz yazı kalır ki ek alabilsin. Bahsetme tabloları metinden türetilir, elle yazılmaz.
+- Büyük baş harf paragrafın `dropCap` özelliğidir, harf metinden ayrılmaz.
 - Bölüm içeriğinin asıl kaynağı TipTap JSON'dur. Düz metin, kelime sayısı ve bahsetmeler ondan türetilir.
 - Türkçe harflere dikkat: küçük harfe çevirirken `toLocaleLowerCase('tr')`, sıralarken `localeCompare(x, 'tr')` kullan. SQLite'ın kendi büyük/küçük harf dönüşümü `I/ı` ve `İ/i` için yeterli değil.
 

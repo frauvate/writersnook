@@ -1,25 +1,36 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Stores } from '../../shared/api'
-import { plainText } from '../../shared/text'
-import type { DocNode, EntrySummary } from '../../shared/types'
+import { linkedEntryIds, plainText } from '../../shared/text'
+import type { DocNode, EntrySummary, Mentions } from '../../shared/types'
 import { transaction } from './database'
 import { EMPTY_DOC } from './input'
+import { pictureColumns, readPicture } from './picture'
 
 const SELECT = `
-  SELECT e.id, e.project_id AS projectId, e.kind, e.title, e.tagline, e.category, e.image,
+  SELECT e.id, e.project_id AS projectId, e.kind, e.title, e.tagline, e.category, e.image, e.image_crop AS imageCrop,
+         substr(e.plain_text, 1, 280) AS excerpt,
          p.id AS parentId,
          (SELECT json_group_array(se.story_id) FROM story_entries se
             JOIN stories s ON s.id = se.story_id AND s.deleted_at IS NULL
-            WHERE se.entry_id = e.id) AS storyIds
+            WHERE se.entry_id = e.id) AS storyIds,
+         (SELECT json_group_array(DISTINCT c.story_id) FROM chapter_mentions cm
+            JOIN chapters c ON c.id = cm.chapter_id AND c.deleted_at IS NULL
+            JOIN stories s ON s.id = c.story_id AND s.deleted_at IS NULL
+            WHERE cm.entry_id = e.id) AS mentionedStoryIds
   FROM entries e
   LEFT JOIN entries p ON p.id = e.parent_id AND p.deleted_at IS NULL
   WHERE e.deleted_at IS NULL`
 
 const MISSING = 'Kayıt bulunamadı.'
 
-function toSummary(row: Record<string, unknown>): EntrySummary {
-  return { ...row, storyIds: JSON.parse(row['storyIds'] as string) } as unknown as EntrySummary
+function toSummary({ imageCrop, ...row }: Record<string, unknown>): EntrySummary {
+  return {
+    ...row,
+    image: readPicture({ ...row, imageCrop }),
+    storyIds: JSON.parse(row['storyIds'] as string),
+    mentionedStoryIds: JSON.parse(row['mentionedStoryIds'] as string)
+  } as unknown as EntrySummary
 }
 
 export function entryStore(db: DatabaseSync): Stores['entries'] {
@@ -57,14 +68,55 @@ export function entryStore(db: DatabaseSync): Stores['entries'] {
       if (fields.some((field) => typeof field !== 'string') || draft.content?.type !== 'doc') {
         throw new Error('Kayıt içeriği geçersiz, kaydedilmedi.')
       }
-      db.prepare(
+      const { projectId } = summary(id)
+      const update = db.prepare(
         `UPDATE entries SET title = ?, tagline = ?, category = ?, content = ?, plain_text = ?, updated_at = ?
          WHERE id = ? AND deleted_at IS NULL`
-      ).run(
-        draft.title.trim(), draft.tagline.trim(), draft.category.trim(),
-        JSON.stringify(draft.content), plainText(draft.content), new Date().toISOString(), id
       )
+      transaction(db, () => {
+        update.run(
+          draft.title.trim(), draft.tagline.trim(), draft.category.trim(),
+          JSON.stringify(draft.content), plainText(draft.content), new Date().toISOString(), id
+        )
+        db.prepare('DELETE FROM entry_mentions WHERE source_id = ?').run(id)
+        const link = db.prepare(
+          `INSERT INTO entry_mentions (source_id, entry_id)
+           SELECT ?, id FROM entries WHERE id = ? AND project_id = ? AND id <> ?`
+        )
+        for (const entryId of linkedEntryIds(draft.content)) link.run(id, entryId, projectId, id)
+      })
       return summary(id)
+    },
+
+    setImage(id, image) {
+      const [name, crop] = pictureColumns(image)
+      db.prepare('UPDATE entries SET image = ?, image_crop = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL')
+        .run(name, crop, new Date().toISOString(), id)
+      return summary(id)
+    },
+
+    mentions(id) {
+      const chapters = db
+        .prepare(
+          `SELECT c.id, c.title, c.story_id AS storyId FROM chapter_mentions m
+             JOIN chapters c ON c.id = m.chapter_id AND c.deleted_at IS NULL
+             JOIN stories s ON s.id = c.story_id AND s.deleted_at IS NULL
+           WHERE m.entry_id = ? ORDER BY s.created_at, s.rowid, c.position`
+        )
+        .all(id)
+      const entries = db
+        .prepare(
+          `SELECT e.id, e.title, e.kind FROM entry_mentions m
+             JOIN entries e ON e.id = m.source_id AND e.deleted_at IS NULL
+           WHERE m.entry_id = ?`
+        )
+        .all(id)
+      const mentions = {
+        chapters: chapters.map((row) => ({ ...row })),
+        entries: entries.map((row) => ({ ...row }))
+      } as unknown as Mentions
+      mentions.entries.sort((a, b) => a.title.localeCompare(b.title, 'tr'))
+      return mentions
     },
 
     setParent(id, parentId) {

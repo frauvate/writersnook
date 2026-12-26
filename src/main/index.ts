@@ -7,7 +7,9 @@ import { chapterStore } from './db/chapters'
 import { dailyBackup } from './db/daily-backup'
 import { openDatabase } from './db/database'
 import { entryStore } from './db/entries'
+import { graphStore } from './db/graph'
 import { projectStore } from './db/projects'
+import { relationStore } from './db/relations'
 import { storyStore } from './db/stories'
 import { trashStore } from './db/trash'
 import { imageStore, isImageName } from './images'
@@ -154,13 +156,14 @@ if (!app.requestSingleInstanceLock()) {
       return net.fetch(pathToFileURL(join(images, name)).href).catch(() => new Response(null, { status: 404 }))
     })
 
-    const entries = entryStore(db)
     registerStores({
       projects: projectStore(db),
       stories: storyStore(db),
       chapters: chapterStore(db),
-      entries,
-      images: imageStore(db, entries, images),
+      entries: entryStore(db),
+      relations: relationStore(db),
+      graph: graphStore(db),
+      images: imageStore(images),
       trash: trashStore(db)
     })
     backupDaily(db, file)

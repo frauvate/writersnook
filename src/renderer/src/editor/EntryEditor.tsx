@@ -2,26 +2,39 @@ import type { Node } from '@tiptap/pm/model'
 import { EditorContent } from '@tiptap/react'
 import { useId, useRef, useState } from 'react'
 import type { Result } from '../../../shared/api'
-import type { DocNode, Entry, EntrySummary, Story } from '../../../shared/types'
+import type { DocNode, Entry, EntrySummary, Mentions, Picture, Story } from '../../../shared/types'
 import { api, errorMessage, unwrap } from '../api'
+import { Banner } from '../components/Banner'
 import { ConfirmDelete } from '../components/EntryDialogs'
 import { Icon } from '../components/Icon'
+import { PictureDialog } from '../components/PictureDialog'
 import { Portrait } from '../components/Portrait'
+import { Topbar } from '../components/Topbar'
 import { kinds, titleOf, withDescendants } from '../entries'
+import { UNTITLED_CHAPTER } from '../format'
+import { pickPicture, shapes } from '../pictures'
 import { Autosave, flushActive, type SaveState } from './autosave'
-import { DeskError, focusStart, SaveLabel, Toolbar, useAutosave, useProse } from './prose'
+import { EntryOverlay } from './EntryOverlay'
+import { DeskError, focusStart, ProseStats, SaveLabel, Toolbar, useAutosave, useProse } from './prose'
+import { Relations } from './Relations'
 
 interface Props {
   entry: Entry
-  siblings: EntrySummary[]
+  entries: EntrySummary[]
+  mentions: Mentions
   stories: Story[]
-  onOpen: (id: string | null) => void
+  back: { label: string; go: () => void }
+  onEntry: (entry: EntrySummary) => void
+  onChapter: (story: Story, chapterId: string) => void
+  onDeleted: () => void
 }
 
 type Fields = { title: string; tagline: string; category: string }
 type Draft = Fields & { doc: Node }
 
-export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
+export function EntryEditor({ entry, entries, mentions, stories, back, onEntry, onChapter, onDeleted }: Props) {
+  const siblings = entries.filter((other) => other.kind === entry.kind)
+  const others = entries.filter((other) => other.id !== entry.id)
   const text = kinds[entry.kind]
   const listId = useId()
   const [fields, setFields] = useState<Fields>({ title: entry.title, tagline: entry.tagline, category: entry.category })
@@ -30,6 +43,7 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
   const [links, setLinks] = useState<EntrySummary>(entry)
   const storyIds = useRef(entry.storyIds)
   const [linkError, setLinkError] = useState<string | null>(null)
+  const [cropping, setCropping] = useState<Picture | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [state, setState] = useState<SaveState>({ kind: 'saved' })
   const [autosave] = useState(
@@ -39,10 +53,12 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
       }, setState)
   )
 
-  const editor = useProse({
+  const { editor, overlay, hover } = useProse({
     content: entry.content,
     label: 'Sayfa metni',
     autofocus: false,
+    entries: others,
+    onEntry,
     onChange: (doc) => autosave.change({ ...latest.current, doc })
   })
   useAutosave(autosave)
@@ -53,10 +69,27 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
     autosave.change({ ...latest.current, doc: editor.state.doc })
   }
 
-  async function link(key: 'image' | 'parentId', action: Promise<Result<EntrySummary | null>>) {
+  /** Mekan görseli yataydır, yan sütun yerine adın üstünde geniş durur. */
+  const wide = entry.kind === 'location'
+  const imageLabel = links.image ? 'Görseli düzenle' : 'Görsel ekle'
+  async function editImage() {
     try {
-      const next = await unwrap(action)
-      if (next) setLinks((current) => ({ ...current, [key]: next[key] }))
+      setCropping(links.image ?? (await pickPicture()))
+      setLinkError(null)
+    } catch (cause) {
+      setLinkError(errorMessage(cause))
+    }
+  }
+
+  async function saveImage(picture: Picture | null) {
+    const { image } = await unwrap(api.entries.setImage(entry.id, picture))
+    setLinks((current) => ({ ...current, image }))
+  }
+
+  async function link(action: Promise<Result<EntrySummary>>) {
+    try {
+      const { parentId } = await unwrap(action)
+      setLinks((current) => ({ ...current, parentId }))
       setLinkError(null)
     } catch (cause) {
       setLinkError(errorMessage(cause))
@@ -89,19 +122,20 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
 
   return (
     <main className="desk">
-      <div className="desk-bar">
-        <Toolbar editor={editor} />
+      <Topbar>
+        <Toolbar editor={editor} overlay={overlay} />
         <div className="desk-meta">
           <button className="link" onClick={() => setDeleting(true)}>Sil</button>
           <SaveLabel state={state} />
         </div>
-      </div>
+      </Topbar>
       <DeskError state={state} other={linkError} />
 
       <div className="desk-scroll">
         <div className="entry">
           <article className="entry-body">
-            <button className="link" onClick={() => onOpen(null)}><Icon name="back" />{text.plural}</button>
+            <button className="link" onClick={back.go}><Icon name="back" />{back.label}</button>
+            {wide && <Banner picture={links.image} label={imageLabel} onEdit={editImage} />}
             <textarea
               className="page-title entry-title"
               rows={1}
@@ -126,18 +160,19 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
               onChange={(e) => change({ tagline: e.target.value.replace(/\n/g, ' ') })}
             />
             <EditorContent editor={editor} className="page-body" />
+            <EntryOverlay editor={editor} overlay={overlay} hover={hover} entries={others} onEntry={onEntry} />
           </article>
 
           <aside className="entry-side" aria-label="Bilgiler">
-            {(entry.kind !== 'wiki' || links.image) && <Portrait entry={shown} />}
-            <div className="row-actions">
-              <button className="link" onClick={() => link('image', api.images.choose(entry.id))}>
-                {links.image ? 'Görseli değiştir' : 'Görsel ekle'}
-              </button>
-              {links.image && (
-                <button className="link" onClick={() => link('image', api.images.clear(entry.id))}>Görseli kaldır</button>
-              )}
-            </div>
+            {!wide && (
+              <div className="side-picture">
+                <button className="portrait-button" aria-label={imageLabel} title={imageLabel} onClick={editImage}>
+                  <Portrait entry={shown} />
+                </button>
+                {/* Aynı işi yapan görünür yazı; ekran okuyucu yukarıdaki düğmeyi okur. */}
+                <button className="link" tabIndex={-1} aria-hidden="true" onClick={editImage}>{imageLabel}</button>
+              </div>
+            )}
 
             <label className="field">
               {text.category}
@@ -151,14 +186,14 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
               <div className="field">
                 <label className="field">
                   {text.parent}
-                  <select value={links.parentId ?? ''} onChange={(e) => link('parentId', api.entries.setParent(entry.id, e.target.value || null))}>
+                  <select value={links.parentId ?? ''} onChange={(e) => link(api.entries.setParent(entry.id, e.target.value || null))}>
                     <option value="">Yok</option>
                     {siblings.filter((other) => !blocked.has(other.id)).map((other) => (
                       <option key={other.id} value={other.id}>{titleOf(other)}</option>
                     ))}
                   </select>
                 </label>
-                {parent && <button className="link" onClick={() => onOpen(parent.id)}>{titleOf(parent)} sayfasını aç</button>}
+                {parent && <button className="link" onClick={() => onEntry(parent)}>{titleOf(parent)} sayfasını aç</button>}
               </div>
             )}
 
@@ -166,30 +201,80 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
               <div className="field">
                 <h2>{entry.kind === 'location' ? 'İçindeki yerler' : 'Alt sayfalar'}</h2>
                 {children.map((child) => (
-                  <button key={child.id} className="link" onClick={() => onOpen(child.id)}>{titleOf(child)}</button>
+                  <button key={child.id} className="link" onClick={() => onEntry(child)}>{titleOf(child)}</button>
                 ))}
+              </div>
+            )}
+
+            {entry.kind !== 'wiki' && <Relations entry={shown} entries={entries} onEntry={onEntry} />}
+
+            {mentions.chapters.length > 0 && (
+              <div className="field">
+                <h2>Geçtiği bölümler</h2>
+                {stories.map((story) => {
+                  const chapters = mentions.chapters.filter((chapter) => chapter.storyId === story.id)
+                  return chapters.length > 0 && (
+                    <div key={story.id} className="mention-group">
+                      <span>{story.title}</span>
+                      {chapters.map((chapter) => (
+                        <button key={chapter.id} className="link" onClick={() => onChapter(story, chapter.id)}>
+                          {chapter.title || UNTITLED_CHAPTER}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {mentions.entries.length > 0 && (
+              <div className="field">
+                <h2>Geçtiği sayfalar</h2>
+                {mentions.entries.map((source) => {
+                  const target = entries.find((other) => other.id === source.id)
+                  return target && (
+                    <button key={source.id} className="link" onClick={() => onEntry(target)}>{titleOf(target)}</button>
+                  )
+                })}
               </div>
             )}
 
             {stories.length > 0 && (
               <fieldset className="field">
                 <legend>Yer aldığı hikayeler</legend>
-                {stories.map((story) => (
+                {stories.map((story) => {
+                  const mentioned = links.mentionedStoryIds.includes(story.id)
+                  return (
                   <label key={story.id} className="check">
                     <input
                       type="checkbox"
-                      checked={links.storyIds.includes(story.id)}
+                      checked={mentioned || links.storyIds.includes(story.id)}
+                      disabled={mentioned}
                       onChange={(e) => toggleStory(story.id, e.target.checked)}
                     />
-                    {story.title}
+                    <span>{story.title}{mentioned && <span className="muted"> (metinde geçiyor)</span>}</span>
                   </label>
-                ))}
+                  )
+                })}
               </fieldset>
             )}
           </aside>
         </div>
       </div>
+      <ProseStats editor={editor} />
 
+      {cropping && (
+        <PictureDialog
+          heading={imageLabel}
+          saveLabel="Görseli kaydet"
+          removeLabel="Görseli kaldır"
+          shape={shapes[entry.kind]}
+          picture={cropping}
+          removable={links.image !== null}
+          onSave={saveImage}
+          onClose={() => setCropping(null)}
+        />
+      )}
       {deleting && (
         <ConfirmDelete
           heading={text.remove}
@@ -198,7 +283,7 @@ export function EntryEditor({ entry, siblings, stories, onOpen }: Props) {
           onConfirm={async () => {
             await flushActive()
             await unwrap(api.entries.remove(entry.id))
-            onOpen(null)
+            onDeleted()
           }}
         />
       )}

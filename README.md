@@ -2,7 +2,7 @@
 
 Kişisel kullanım için, verileri tamamen bilgisayarda tutan bir masaüstü yazar yardımcısı.
 
-> **Durum:** proje, hikaye ve bölüm yazma çalışıyor: otomatik kayıt, günlük yedek, çöp kutusu. Karakterler, mekanlar ve wiki de hazır. Sıradaki aşama metin içi @ bağlantıları.
+> **Durum:** proje, hikaye ve bölüm yazma çalışıyor: otomatik kayıt, günlük yedek, çöp kutusu. Karakterler, mekanlar, wiki, metin içi @ bağları ve ilişkiler de hazır. Sıradaki aşama arama, sürüm geçmişi ve dışa aktarma.
 
 ## Hedeflenen özellikler
 
@@ -26,6 +26,33 @@ Node.js 22.12 veya üstü gerekir.
 | `npm run typecheck` | Tip kontrolü |
 | `npm test` | Birim testleri |
 | `npm run test:e2e` | Uygulamayı derler ve gerçek pencerede dener |
+
+## Menüler
+
+- En solda projeler, yanında açık projenin hikayeleri, bölümleri, karakterleri, mekanları ve wikisi durur.
+- Üst çubuğun solundaki iki düğme veya `Ctrl+1` ve `Ctrl+2` menüleri açıp kapatır.
+
+## Görseller
+
+- Kitaplıkta projenin altındaki **Kapak**, kayıt sayfalarında görselin kendisi görsel ekler veya düzenler.
+- Kırpma özgün dosyayı değiştirmez, kadrajı sonradan yeniden ayarlayabilirsin.
+
+## Metinde bağ kurma
+
+- `@` yaz, adın başını yaz, ok tuşları ve Enter ile seç. Ekleri hemen arkasına yazabilirsin.
+- Yazılmış bir sözcüğü bağlamak için seçip **Bağ** düğmesine bas.
+- Bağın üzerine gelince görselli önizlemesi, Ctrl ile tıklayınca sayfası açılır.
+- Kaydın adını değiştirmek metindeki yazıyı değiştirmez, bağ korunur.
+
+## Bölüm açılışı
+
+- Bölüm adının üstündeki **Görsel ekle** ile yatay bir görsel koyabilirsin.
+- Bir paragrafın ilk harfine çift tıklayınca harf büyür, yeniden çift tıklayınca eski haline döner. Üst çubuktaki **Baş harf** aynı işi yapar. Yeni bölümler büyük harfle başlar.
+
+## Graf
+
+- İkinci menünün altındaki **Graf**, karakter, mekan, wiki ve bölümlerin nasıl bağlandığını çizer.
+- Tıklayınca bağları, çift tıklayınca sayfası açılır. Sürükleyerek yerlerini değiştirebilirsin, düzen hatırlanır.
 
 ## Klasörler
 

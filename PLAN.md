@@ -1,6 +1,6 @@
 # WritersNook: Plan
 
-Durum: **Faz 2 (karakterler, mekanlar, wiki) tamamlandı.** Sıradaki: Faz 3.
+Durum: **Faz 3 (bağlantılar) tamamlandı.** Sıradaki: Faz 4.
 
 ## Amaç
 
@@ -36,11 +36,16 @@ Tek kişilik, tamamen lokal çalışan bir masaüstü yazar yardımcısı. Birde
 Bağlantılar:
 
 - **story_entries**: bir kayıt, projedeki birden fazla hikayede yer alabilir
-- **mentions**: bölüm ve wiki metinlerindeki @bahsetmeler (karakter, mekan, wiki sayfası), kayıt sırasında otomatik çıkarılır
-- **character_relations**: iki karakter arasındaki ilişki (kardeş, rakip...)
-- **character_locations**: karakterin mekanla bağı (yaşıyor, çalışıyor...)
+- **chapter_mentions**, **entry_mentions**: metindeki @ bağları. Asıl kaynak metindir, her kayıtta yeniden çıkarılır
+- **relations**: karakter-karakter ve karakter-mekan ilişkisi. İki tarafın etiketi ayrı tutulur (babası / kızı)
+
+## Kararlar
+
+- **2026-12-26:** Web uygulaması ve Supabase değerlendirildi, vazgeçildi. Uygulama masaüstünde, veriler lokal kalıyor.
 
 ## Ekranlar
+
+Bütün ekranlar aynı pencerededir: solda projeler menüsü, yanında projenin içindekiler menüsü, sağda açık sayfa. Menüler açılıp kapanabilir.
 
 1. **Kitaplık**: bütün projeler
 2. **Hikaye**: özet, bölüm listesi, o hikayenin karakterleri ve mekanları
@@ -48,7 +53,8 @@ Bağlantılar:
 4. **Karakterler**: kart galerisi ve detay sayfası (ilişkiler, geçtiği bölümler)
 5. **Mekanlar**: kart galerisi ve detay sayfası (alt mekanlar, geçtiği bölümler)
 6. **Wiki**: kategorilere ayrılmış, birbirine bağlanan sayfalar
-7. **Arama** ve **Ayarlar** (tema, yedekleme)
+7. **Graf**: karakter, mekan, wiki ve bölümler arasındaki bağların çizimi
+8. **Arama** ve **Ayarlar** (tema, yedekleme)
 
 ## Fazlar
 
@@ -74,9 +80,11 @@ Bağlantılar:
 - [x] Wiki sayfaları ve kategoriler
 
 ### Faz 3: Bağlantılar
-- [ ] Editörde @ ile karakter, mekan ve wiki sayfası ekleme
-- [ ] "Geçtiği bölümler" listeleri
-- [ ] Karakter ilişkileri, karakter-mekan bağları
+- [x] Editörde @ ile karakter, mekan ve wiki sayfası ekleme
+- [x] "Geçtiği bölümler" listeleri
+- [x] Karakter ilişkileri, karakter-mekan bağları
+- [x] Graf: ilişkiler, @ bağları ve üst sayfalar tek çizimde
+- [x] Bölüm görseli, isteğe bağlı büyük baş harf, yatay mekan görselleri
 
 ### Faz 4: Rahatlık
 - [ ] Kenar notları, odak modu

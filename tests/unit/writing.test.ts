@@ -8,10 +8,16 @@ import { dailyBackup } from '../../src/main/db/daily-backup'
 import { openDatabase } from '../../src/main/db/database'
 import { entryStore } from '../../src/main/db/entries'
 import { projectStore } from '../../src/main/db/projects'
+import { graphStore } from '../../src/main/db/graph'
+import { relationStore } from '../../src/main/db/relations'
 import { storyStore } from '../../src/main/db/stories'
 import { trashStore } from '../../src/main/db/trash'
 import { imageType, isImageName } from '../../src/main/image-type'
-import { countWords, plainText } from '../../src/shared/text'
+import { fit, layout, zoomAt } from '../../src/renderer/src/graph/layout'
+import { buildGraph, neighbours, visibleIds } from '../../src/renderer/src/graph/model'
+import { readingTime } from '../../src/renderer/src/format'
+import { defaultCrop, moveCrop, refitCrop, widestCrop, zoomCrop } from '../../src/shared/crop'
+import { countWords, matchTitles, plainText } from '../../src/shared/text'
 import type { DocNode } from '../../src/shared/types'
 
 let dir: string
@@ -168,4 +174,193 @@ test('görsel türü içerikten anlaşılır, dosya adı dışarı çıkamaz', (
   expect(imageType(Buffer.from('<svg onload=x>'))).toBeNull()
   expect(isImageName('../writersnook.db')).toBe(false)
   expect(isImageName('123e4567-e89b-12d3-a456-426614174000.png')).toBe(true)
+})
+
+const linked = (text: string, ...ids: string[]): DocNode => ({
+  type: 'doc',
+  content: [{
+    type: 'paragraph',
+    content: ids.map((entryId) => ({ type: 'text', text, marks: [{ type: 'italic' }, { type: 'entryLink', attrs: { entryId } }] }))
+  }]
+})
+
+test('metindeki bağlar bulunur, güncellenir ve başka projeye sızmaz', () => {
+  const { project, story, chapters, stories, trash } = setup()
+  const entries = entryStore(db)
+  const itir = entries.create(project.id, 'character').id
+  const kule = entries.create(project.id, 'location').id
+  const other = projectStore(db).create({ title: 'Başka', description: '' })
+  const foreign = entries.create(other.id, 'character').id
+  const { id } = chapters.create(story.id)
+
+  chapters.save(id, { title: 'Bir', content: linked('Itır', itir, itir, foreign, 'yok') })
+  expect(entries.mentions(itir).chapters).toEqual([{ id, title: 'Bir', storyId: story.id }])
+  expect(entries.get(itir)).toMatchObject({ storyIds: [], mentionedStoryIds: [story.id] })
+  expect(entries.mentions(foreign).chapters).toEqual([])
+
+  entries.save(kule, { title: 'Kule', tagline: '', category: '', content: linked('Itır', itir, kule) })
+  expect(entries.mentions(itir).entries).toEqual([{ id: kule, title: 'Kule', kind: 'location' }])
+  expect(entries.mentions(kule).entries).toEqual([])
+
+  stories.remove(story.id)
+  expect(entries.mentions(itir).chapters).toEqual([])
+  trash.restore('story', story.id)
+  chapters.save(id, { title: 'Bir', content: doc('bağ yok') })
+  expect(entries.mentions(itir).chapters).toEqual([])
+  expect(entries.get(itir).mentionedStoryIds).toEqual([])
+})
+
+test('ilişkiler iki taraftan doğru okunur', () => {
+  const { project } = setup()
+  const entries = entryStore(db)
+  const relations = relationStore(db)
+  const make = (title: string, kind: 'character' | 'location' | 'wiki') => {
+    const { id } = entries.create(project.id, kind)
+    entries.save(id, { title, tagline: '', category: '', content: doc('x') })
+    return id
+  }
+  const itir = make('Itır', 'character')
+  const omer = make('Ömer', 'character')
+  const kule = make('Kule', 'location')
+  const wiki = make('Dil', 'wiki')
+
+  relations.create(itir, { otherId: omer, label: 'babası', reverseLabel: 'kızı' })
+  relations.create(kule, { otherId: itir, label: 'yaşıyor', reverseLabel: '' })
+  expect(relations.list(itir).map((r) => [r.entry.title, r.label])).toEqual([['Ömer', 'babası'], ['Kule', 'yaşıyor']])
+  expect(relations.list(omer).map((r) => [r.entry.title, r.label])).toEqual([['Itır', 'kızı']])
+
+  const { id } = relations.list(omer)[0]!
+  relations.remove(id)
+  expect(relations.list(itir)).toHaveLength(1)
+  relations.restore(id)
+  entries.remove(omer)
+  expect(relations.list(itir)).toHaveLength(1)
+  for (const [a, b] of [[itir, wiki], [itir, itir], [kule, make('Şehir', 'location')]] as const) {
+    expect(() => relations.create(a, { otherId: b, label: 'x', reverseLabel: '' })).toThrow()
+  }
+})
+
+test('kayıt arama Türkçe harfleri ve sözcük başlarını bilir', () => {
+  const items = ['Ömer Kalfa', 'Itır', 'İnci', 'Çan Kulesi', 'Kuzey Şatosu'].map((title) => ({ title }))
+  const find = (query: string) => matchTitles(items, query).map((item) => item.title)
+  expect(find('omer')).toEqual(['Ömer Kalfa'])
+  expect(find('ıtı')).toEqual(['Itır'])
+  expect(find('ITIR')).toEqual(['Itır'])
+  expect(find('inci')).toEqual(['İnci'])
+  expect(find('ku')).toEqual(['Kuzey Şatosu', 'Çan Kulesi'])
+  expect(find('alfa')).toEqual([])
+  expect(find('')).toHaveLength(5)
+})
+
+test('okuma süresi dakika ve saat olarak yazılır', () => {
+  expect(readingTime(13)).toBe('1 dakikadan kısa okuma')
+  expect(readingTime(200)).toBe('yaklaşık 1 dakika okuma')
+  expect(readingTime(1500)).toBe('yaklaşık 8 dakika okuma')
+  expect(readingTime(12000)).toBe('yaklaşık 1 saat okuma')
+  expect(readingTime(15000)).toBe('yaklaşık 1 saat 15 dakika okuma')
+})
+
+test('görsel ve kırpma alanı saklanır, geçersizi reddedilir', () => {
+  const projects = projectStore(db)
+  const { id } = projects.create({ title: 'Kapaklı', description: '' })
+  const name = '00000000-0000-4000-8000-000000000000.png'
+  const crop = { x: 0.1, y: 0, width: 0.5, height: 1 }
+  expect(projects.setImage(id, { name, crop }).image).toEqual({ name, crop })
+  expect(projects.list().find((project) => project.id === id)).not.toHaveProperty('imageCrop')
+  for (const bad of [{ name: '../../x.png', crop }, { name, crop: { ...crop, x: 0.6 } }, { name, crop: { ...crop, width: NaN } }]) {
+    expect(() => projects.setImage(id, bad)).toThrow()
+  }
+  expect(projects.setImage(id, null).image).toBeNull()
+
+  const entries = entryStore(db)
+  const entry = entries.create(id, 'character')
+  expect(entries.setImage(entry.id, { name, crop: null }).image).toEqual({ name, crop: null })
+})
+
+test('kırpma alanı oranı korur ve görselin dışına çıkmaz', () => {
+  const [image, wanted] = [2, 3 / 4]
+  const start = defaultCrop(image, wanted, 0.2)
+  const ratioOf = (crop: { width: number; height: number }) => (crop.width * image) / crop.height
+  expect(ratioOf(start)).toBeCloseTo(wanted)
+  const near = zoomCrop(start, widestCrop(image, wanted), 3)
+  expect(ratioOf(near)).toBeCloseTo(wanted)
+  expect(near.x + near.width / 2).toBeCloseTo(0.5)
+  const corner = moveCrop(near, 5, 5)
+  expect(corner.x + corner.width).toBeCloseTo(1)
+  expect(corner.y + corner.height).toBeCloseTo(1)
+  const wide = zoomCrop(corner, widestCrop(image, wanted), 1)
+  expect(wide.x + wide.width).toBeLessThanOrEqual(1.0001)
+  expect(wide.y).toBe(0)
+})
+
+test('graf: bağlar birleşir, silinenler ve gizlenenler çıkar', () => {
+  const { project, story, chapters, stories } = setup()
+  const entries = entryStore(db)
+  const make = (title: string, kind: 'character' | 'location') => {
+    const { id } = entries.create(project.id, kind)
+    entries.save(id, { title, tagline: '', category: '', content: doc('x') })
+    return id
+  }
+  const [itir, omer, sato, kule] = [make('Itır', 'character'), make('Ömer', 'character'), make('Şato', 'location'), make('Kule', 'location')]
+  relationStore(db).create(itir, { otherId: omer, label: 'ustası', reverseLabel: 'çırağı' })
+  entries.save(omer, { title: 'Ömer', tagline: '', category: '', content: linked('Itır', itir) })
+  entries.setParent(kule, sato)
+  const chapter = chapters.create(story.id).id
+  chapters.save(chapter, { title: 'Eşik', content: linked('Itır', itir) })
+
+  const build = () => buildGraph(entries.list(project.id), graphStore(db).get(project.id))
+  const graph = build()
+  const everyone = visibleIds(graph.nodes, { hidden: new Set(), storyId: null })
+  const seen = (id: string, visible = everyone) => neighbours(graph, id, visible).map(({ node, notes }) => [node.title, ...notes]).sort()
+  // İlişki varken aynı ikilinin @ bağı ayrıca çizilmez.
+  expect(graph.edges).toHaveLength(3)
+  expect(seen(itir)).toEqual([['Eşik', 'Burada geçiyor'], ['Ömer', 'ustası']])
+  expect(seen(omer)).toEqual([['Itır', 'çırağı']])
+  expect(seen(sato)).toEqual([['Kule', 'İçindeki yer']])
+  expect(seen(itir, visibleIds(graph.nodes, { hidden: new Set(['chapter']), storyId: null }))).toEqual([['Ömer', 'ustası']])
+  expect([...visibleIds(graph.nodes, { hidden: new Set(), storyId: story.id })].sort()).toEqual([itir, chapter].sort())
+
+  entries.remove(omer)
+  stories.remove(story.id)
+  expect(build().edges).toHaveLength(1)
+  expect(build().nodes).toHaveLength(3)
+})
+
+test('graf yerleşimi kararlıdır, elle taşınana dokunmaz', () => {
+  const nodes = Array.from({ length: 60 }, (_, i) => ({ id: `n${i}`, title: `n${i}`, kind: 'wiki' as const, entry: {} as never }))
+  const edges = nodes.slice(1).map((node, i) => ({ a: `n${i % 7}`, b: node.id, kind: 'mention' as const, fromA: [], fromB: [] })).filter((e) => e.a !== e.b)
+  const first = layout({ nodes, edges }, {})
+  expect(layout({ nodes, edges }, {})).toEqual(first)
+  expect(layout({ nodes, edges }, { n3: { x: 500, y: -40 } })['n3']).toEqual({ x: 500, y: -40 })
+  const points = Object.values(first)
+  expect(points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true)
+  const camera = fit(points, 800, 600)
+  for (const { x, y } of points) {
+    expect(x * camera.scale + camera.x).toBeGreaterThan(0)
+    expect(y * camera.scale + camera.y).toBeLessThan(600)
+  }
+  const near = zoomAt(camera, { x: 100, y: 100 }, 1.5)
+  expect((100 - near.x) / near.scale).toBeCloseTo((100 - camera.x) / camera.scale)
+})
+
+test('ölçü değişince kayıtlı kırpma yeni orana uyar', () => {
+  const old = { x: 0.2, y: 0.1, width: 0.6, height: 0.9 }
+  const image = (4 / 3) * (0.9 / 0.6)
+  const next = refitCrop(old, image, 16 / 9)
+  expect((next.width * image) / next.height).toBeCloseTo(16 / 9)
+  expect(next.x + next.width / 2).toBeCloseTo(0.5)
+  expect(next.y + next.height).toBeLessThanOrEqual(1.0001)
+  expect(refitCrop(next, image, 16 / 9)).toBe(next)
+})
+
+test('bölüm görseli metin kaydından etkilenmez, yeni bölüm büyük baş harfle başlar', () => {
+  const { story, chapters } = setup()
+  const { id } = chapters.create(story.id)
+  expect(chapters.get(id).content.content?.[0]?.['attrs']).toEqual({ dropCap: true })
+  const image = { name: '00000000-0000-4000-8000-000000000000.png', crop: null }
+  chapters.setImage(id, image)
+  chapters.save(id, { title: 'Bir', content: doc('metin') })
+  expect(chapters.get(id).image).toEqual(image)
+  chapters.setImage(id, null)
+  expect(chapters.get(id).image).toBeNull()
 })

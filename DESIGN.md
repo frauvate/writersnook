@@ -63,7 +63,7 @@ Siyaha yakın, hafif kırmızıya çalan zeminler ve tek bir vurgu ailesi: kan k
 - **STIX Two Text:** Times çizgisinde serif. Arayüz dahil bütün metinler. Sans-serif ve monospace yok.
 - **Grenze Gotisch:** yalnızca logo, kitap kapağındaki ve görseli olmayan karakter veya mekandaki baş harf, sayfa başındaki bölüm rakamı.
 
-**Gotik Ölçü Kuralı.** Gotik yazı 3rem altında ve cümle içinde kullanılmaz. Roma rakamı gotikte küçük harfle yazılır (i, ii, iv), büyük "I" harfi "D" gibi okunuyor. Listelerdeki rakamlar STIX ile, büyük harf (I, II, IV).
+**Gotik Ölçü Kuralı.** Gotik yazı 3rem altında ve cümle içinde kullanılmaz. Roma rakamı gotikte küçük harfle yazılır (i, ii, iv), büyük "I" harfi "D" gibi okunuyor. Baş harflerde yalnızca "I" STIX ile yazılır (`components/Initial.tsx`). Listelerdeki rakamlar STIX ile, büyük harf (I, II, IV).
 
 **Roman Dizgisi Kuralı.** Bölüm metninde paragraflar arasında boşluk yok, ikinci paragraftan itibaren satır başı 1,5em içeriden başlar. Satır genişliği 34rem, sola hizalı.
 
@@ -71,7 +71,10 @@ Etiketler normal cümle düzeninde yazılır. Tamamı büyük harf ve açık har
 
 ## Layout
 
-- Kenar çubuğu 16rem. Bölüm yazarken proje menüsünün yerini bölüm listesi alır.
+- Üstte pencere boyunca çubuk, altında üç sütun: projeler (13rem, `bg-sunken`), içindekiler (17rem, `bg-raised`), açık sayfa (`bg`).
+- İki menü de üst çubuktaki düğmelerle veya Ctrl+1 ve Ctrl+2 ile açılıp kapanır, tercih hatırlanır. 1100px altında aynı anda tek menü görünür.
+- Biçim araçları her zaman üst çubukta durur, menüler açılıp kapanınca yerleri değişmez.
+- Sayfa içi kırılmalar pencereye göre değil sayfanın enine göre yapılır (`@container`), çünkü menüler o eni değiştirir.
 - Kitaplık en fazla 76rem, listeler 60rem, yazı 34rem.
 - Boşluklar 4px katları. Başlığın üstündeki boşluk altındakinden fazladır.
 - Hikaye ve bölüm listeleri kart değil, kitaptaki "içindekiler" sayfası gibi çizgilerle ayrılmış satırlardır.
@@ -89,13 +92,22 @@ Bütün köşeler keskin. Kitap kapağında çift çizgili iç çerçeve, sahne 
 
 - **Düğme:** kenarlıklı veya kırmızı dolgulu. Bir ekranda en fazla bir kırmızı düğme (açık pencere hariç). Yazısı ne yapacağını söyler: "Projeyi oluştur", "Tamam" değil.
 - **Bağlantı düğmesi:** satır içi ikincil işler (Düzenle, Sil). Soluk metin, üzerine gelince parlar.
-- **Cilt:** projeyi temsil eden 5:7 kitap kapağı. Yalnızca projeler için.
+- **Cilt:** projeyi temsil eden 5:7 kitap kapağı. Yalnızca projeler için. Kullanıcı görsel seçerse kapağı o kaplar, çerçeve ve baş harf kalkar, ad kapağın altına iner.
+- **Kırpma penceresi:** her görsel seçiminden sonra açılır. Oran sabittir (`pictures.ts`, CSS ile aynı): kapak 5:7, karakter 3:4, wiki 4:3, mekan ve bölüm 16:9. Kayıtlı kırpma eski bir orandaysa pencere açılınca yeni orana uydurulur. Çerçevenin dışı %65 kararır. Sürükleme, tekerlek, kaydırıcı ve ok tuşları çalışır. Değiştirme ve kaldırma da buradadır.
 - **İçindekiler satırı:** hikaye, bölüm, wiki ve çöp kutusu.
-- **Galeri:** karakter (3:4) ve mekan (4:3). Kutu yok: görsel, altında ad ve kısa tanım. Görsel yoksa `blood` renginde gotik baş harf.
-- **Kayıt sayfası:** solda ad, kısa tanım ve metin, sağda 14rem bilgi sütunu. 1100px altında sütun metnin altına iner.
-- **Pencere (dialog):** yalnızca kısa form ve silme onayı için. Bölüm oluşturmak pencere açmaz.
+- **Geniş görsel (`Banner`):** mekan sayfasında adın, bölümde Roma rakamının üstünde, yazı sütunu genişliğinde 16:9. Görsel yokken yalnızca "Görsel ekle" bağlantısı durur, boş çerçeve çizilmez.
+- **Büyük baş harf:** paragrafın özelliğidir, `STIX Two Text` ile 3.5em, metnin renginde. İlk satır küçük büyük harflerle dizilir. Baştaki tırnak veya konuşma çizgisi büyümez. Gotik yazı kullanılmaz.
+- **Galeri:** karakter (3:4) ve mekan (16:9). Kutu yok: görsel, altında ad ve kısa tanım. Görsel yoksa `blood` renginde gotik baş harf. Görsel kartın asıl öğesidir, yazı onu ezmez. Hikaye sayfasında aynı kartın küçüğü kullanılır. Wiki listesinde görsel varsa sağda durur.
+- **Kayıt sayfası:** solda ad, kısa tanım ve metin, sağda 18rem bilgi sütunu, en üstünde görsel (wiki dahil). Görsele basınca kırpma penceresi açılır, görsel yoksa önce dosya seçtirir. Sayfa daralınca sütun önce 14rem olur, 42rem altında metnin altına iner.
+- **Pencere (dialog):** yalnızca kısa form, kırpma ve silme onayı için. Bölüm oluşturmak pencere açmaz.
+- **Menü satırı:** ad ve altında soluk tek satır bilgi. Açık sayfanın satırı `blood-deep` zeminli. Ok yalnızca açıp kapatır, ad sayfasını açar, artı yenisini ekler.
+- **Yazı altlığı:** sağ alt köşede soluk kelime sayısı ve okuma süresi (dakikada 200 kelime).
 - **Biçim çubuğu:** simge yerine sözcük. "Kalın" kalın, "İtalik" italik yazılır.
 - **Simgeler:** 16px, 1,5px çizgi, `components/Icon.tsx` içinde. Emoji veya ok karakteri kullanılmaz.
+- **Metin içi bağ:** noktalı, soluk alt çizgi. Metnin rengi değişmez.
+- **Yüzen liste:** @ listesi. 18rem, `bg-raised`, ince kenar, gölgesiz ve hareketsiz. Seçili satır `blood` zeminli.
+- **Önizleme kartı:** bağın üzerine gelince 350ms sonra açılır, bir kart açıkken diğerine beklemeden geçilir. 22rem; kenardan kenara görsel, altında ad, kısa tanım, tür ve metnin ilk 4 satırı. Fare karta geçebilir, yazmaya başlayınca kapanır. 120ms opaklık dışında hareket yok.
+- **Graf:** karakter (3:4) ve mekan (16:9) görselleriyle, wiki ve bölümler küçük kare. Bölüm `blood-deep` zeminli Roma rakamı. İlişki `blood-text` düz, üst sayfa soluk düz, @ bağı soluk noktalı çizgi. Seçilince komşu olmayanlar soluklaşır, ilişki adları çizgide, ayrıntı sağ panelde görünür. Yerleşim canlı oynamaz, bir kez hesaplanır.
 - **Kayıt durumu:** sessiz metin. Hata olursa üstte kırmızı şerit çıkar, ne olduğunu ve yazının güvende olduğunu söyler.
 - **Boş ekran:** ne işe yaradığını bir cümleyle anlatır ve tek bir düğme sunar.
 
@@ -105,6 +117,7 @@ Bütün köşeler keskin. Kitap kapağında çift çizgili iç çerçeve, sahne 
 |---|---|
 | Düğmeye basma | `scale(0.97)`, 140ms, `--ease-out` |
 | Pencere açılışı | opaklık ve `scale(0.98)`, 200ms, `--ease-out`. Ortadan açılır |
+| Grafın seçilene kayması | `transform`, 200ms, `--ease-out`. Elle kaydırma ve yakınlaştırmada geçiş yok |
 | Yazma, bölüm değiştirme, klavye işlemleri, menü | Hareket yok |
 
 Yalnızca `transform` ve `opacity` hareket eder. `transition: all` ve `ease-in` kullanılmaz. `prefers-reduced-motion` açıksa ölçek hareketi yapılmaz.

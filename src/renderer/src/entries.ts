@@ -1,6 +1,7 @@
 import type { EntryKind, EntrySummary } from '../../shared/types'
 
 interface KindText {
+  singular: string
   plural: string
   untitled: string
   create: string
@@ -16,6 +17,7 @@ interface KindText {
 /** Üç kayıt türünün arayüzdeki bütün farkları burada. */
 export const kinds: Record<EntryKind, KindText> = {
   character: {
+    singular: 'Karakter',
     plural: 'Karakterler',
     untitled: 'Adsız karakter',
     create: 'Yeni karakter',
@@ -28,6 +30,7 @@ export const kinds: Record<EntryKind, KindText> = {
     parent: null
   },
   location: {
+    singular: 'Mekan',
     plural: 'Mekanlar',
     untitled: 'Adsız mekan',
     create: 'Yeni mekan',
@@ -40,6 +43,7 @@ export const kinds: Record<EntryKind, KindText> = {
     parent: 'İçinde bulunduğu yer'
   },
   wiki: {
+    singular: 'Wiki',
     plural: 'Wiki',
     untitled: 'Adsız sayfa',
     create: 'Yeni sayfa',

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { app, body, click, fillForm, launch, page, problems, remote, reportFailure, shot } from './helpers'
+import { app, body, click, fillForm, item, launch, main, menu, page, problems, remote, reportFailure, shot } from './helpers'
 
 test('yazma akışı: hiçbir yazı kaybolmaz', { timeout: 55000 }, async () => {
   reportFailure()
@@ -33,12 +33,12 @@ test('yazma akışı: hiçbir yazı kaybolmaz', { timeout: 55000 }, async () => 
   await page.keyboard.type(' Henüz değil.')
 
   // Kayıt beklemeden bölüm değiştir.
-  await click('Yeni bölüm')
+  await menu('Yeni bölüm: Kemik Bahçesi')
   await page.locator('.page-numeral', { hasText: 'ii' }).waitFor()
   await page.keyboard.type('Bekçi')
   await page.keyboard.press('Enter')
   await page.keyboard.type('İkinci bölüm.')
-  await page.getByRole('button', { name: 'Çan Sustuğunda' }).click()
+  await item('Çan Sustuğunda').click()
   await body().getByText('Henüz değil.').waitFor()
   expect(await body().locator('hr').count()).toBe(1)
   expect(await body().locator('em').textContent()).toContain('Henüz değil.')
@@ -54,7 +54,7 @@ test('yazma akışı: hiçbir yazı kaybolmaz', { timeout: 55000 }, async () => 
   await launch()
   await page.locator('.volume', { hasText: 'İskeletler' }).click()
   await page.locator('.contents-main').click()
-  await page.getByText('Taslak, 2 kelime').waitFor()
+  await main().getByText('Taslak, 2 kelime').waitFor()
   await click('Yukarı taşı: Bekçi')
   await page.locator('.contents-row', { hasText: 'Bekçi' }).locator('.numeral', { hasText: /^I$/ }).waitFor()
   await page.locator('.contents-row').nth(0).dragTo(page.locator('.contents-row').nth(1))
@@ -63,16 +63,15 @@ test('yazma akışı: hiçbir yazı kaybolmaz', { timeout: 55000 }, async () => 
   await page.locator('.contents-main', { hasText: 'Çan' }).click()
   await body().getByText('SON SÖZ').waitFor()
   await page.getByLabel('Bölüm durumu').selectOption('done')
-  await click('Bölümler')
-  await page.getByText('Bitti,', { exact: false }).waitFor()
+  await menu('Kemik Bahçesi')
+  await main().getByText('Bitti,').waitFor()
 
   // Silinen bölüm çöp kutusundan geri gelir.
   await click('Sil: Bekçi')
   await click('Bölümü sil')
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.locator('.contents-row', { hasText: 'Bekçi' }).waitFor({ state: 'detached' })
-  await click('Kitaplık')
-  await click('Çöp kutusu')
+  await menu('Çöp kutusu')
   await shot('6-cop-kutusu')
   await click('Geri getir: Bekçi')
   await page.getByText('Çöp kutusu boş.').waitFor()

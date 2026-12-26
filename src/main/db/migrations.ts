@@ -60,5 +60,39 @@ export const migrations: string[] = [
      entry_id TEXT NOT NULL REFERENCES entries(id),
      PRIMARY KEY (story_id, entry_id)
    ) STRICT, WITHOUT ROWID;
-   CREATE INDEX story_entries_entry ON story_entries(entry_id);`
+   CREATE INDEX story_entries_entry ON story_entries(entry_id);`,
+
+  `CREATE TABLE chapter_mentions (
+     chapter_id TEXT NOT NULL REFERENCES chapters(id),
+     entry_id   TEXT NOT NULL REFERENCES entries(id),
+     PRIMARY KEY (chapter_id, entry_id)
+   ) STRICT, WITHOUT ROWID;
+   CREATE INDEX chapter_mentions_entry ON chapter_mentions(entry_id);
+
+   CREATE TABLE entry_mentions (
+     source_id TEXT NOT NULL REFERENCES entries(id),
+     entry_id  TEXT NOT NULL REFERENCES entries(id),
+     PRIMARY KEY (source_id, entry_id)
+   ) STRICT, WITHOUT ROWID;
+   CREATE INDEX entry_mentions_entry ON entry_mentions(entry_id);
+
+   CREATE TABLE relations (
+     id         TEXT PRIMARY KEY,
+     from_id    TEXT NOT NULL REFERENCES entries(id),
+     to_id      TEXT NOT NULL REFERENCES entries(id),
+     to_label   TEXT NOT NULL,
+     from_label TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     deleted_at TEXT,
+     CHECK (from_id <> to_id)
+   ) STRICT;
+   CREATE INDEX relations_from ON relations(from_id);
+   CREATE INDEX relations_to ON relations(to_id);`,
+
+  `ALTER TABLE entries ADD COLUMN image_crop TEXT;
+   ALTER TABLE projects ADD COLUMN image TEXT;
+   ALTER TABLE projects ADD COLUMN image_crop TEXT;`,
+
+  `ALTER TABLE chapters ADD COLUMN image TEXT;
+   ALTER TABLE chapters ADD COLUMN image_crop TEXT;`
 ]

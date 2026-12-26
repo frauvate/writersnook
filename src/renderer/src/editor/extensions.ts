@@ -2,6 +2,8 @@ import { getSchema } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
 import type { DocNode } from '../../../shared/types'
+import { DropCap } from './drop-cap'
+import { EntryLink } from './entry-link'
 
 export const extensions = [
   StarterKit.configure({
@@ -10,6 +12,8 @@ export const extensions = [
     codeBlock: false,
     link: false
   }),
+  EntryLink,
+  DropCap,
   Placeholder.configure({ placeholder: 'Yazmaya başla' })
 ]
 

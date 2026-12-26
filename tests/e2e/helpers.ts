@@ -17,6 +17,8 @@ export async function launch() {
     env: { ...(process.env as Record<string, string>), WRITERSNOOK_DATA_DIR: dir }
   })
   page = await app.firstWindow()
+  // Gerçek imleç karışmasın: başka bir pencere öne gelince Windows "fare çıktı" olayı gönderir.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((w) => w.setIgnoreMouseEvents(true)))
   page.setDefaultTimeout(8000)
   page.on('request', (r) => /^(https?|wss?):/.test(r.url()) && remote.push(r.url()))
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
@@ -43,7 +45,13 @@ export async function fillForm(title: string, description: string, submit: strin
   await page.getByRole('dialog').waitFor({ state: 'detached' })
 }
 
-export const click = (name: string, exact = true) => page.getByRole('button', { name, exact }).click()
+/** Açık sayfadaki, üst çubuktaki veya penceredeki düğme */
+export const click = (name: string) => page.locator('main, .topbar, dialog, .floating').getByRole('button', { name, exact: true }).click()
+/** Soldaki iki menüden bir düğme */
+export const menu = (name: string) => page.locator('aside').getByRole('button', { name, exact: true }).click()
+/** İkinci menüdeki bir bölüm, hikaye, karakter ... */
+export const item = (text: string) => page.locator('#pane-contents .nav-item', { hasText: text })
+export const main = () => page.locator('main')
 export const body = () => page.getByRole('textbox', { name: 'Bölüm metni' })
 
 export function reportFailure(): void {
