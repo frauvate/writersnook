@@ -47,11 +47,11 @@ export function Entries({ projectId, kind, onOpen }: Props) {
 
       {groups.map(([category, items]) => (
         <section key={category} className="group">
-          {(category || groups.length > 1) && <h2>{category || 'Diğer'}</h2>}
+          {(category || groups.length > 1) && <h2>{category || 'Other'}</h2>}
           <ul className={kind === 'wiki' ? 'contents' : 'gallery'} data-kind={kind}>
             {items.map((entry) => {
               const parent = parentOf(entry)
-              const place = parent && <span className="muted">Üst: {titleOf(parent)}</span>
+              const place = parent && <span className="muted">In {titleOf(parent)}</span>
               if (kind !== 'wiki') {
                 return (
                   <li key={entry.id}>

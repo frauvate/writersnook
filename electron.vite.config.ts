@@ -25,6 +25,9 @@ export default defineConfig({
   renderer: {
     plugins: [react(), csp],
     // Fontlar data: adresi olarak gömülmesin, CSP yalnızca 'self' kabul ediyor.
-    build: { assetsInlineLimit: 0 }
+    build: {
+      assetsInlineLimit: 0,
+      rollupOptions: { input: { index: 'src/renderer/index.html', print: 'src/renderer/print.html' } }
+    }
   }
 })

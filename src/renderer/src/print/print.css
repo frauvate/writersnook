@@ -1,0 +1,164 @@
+/* Basılı sayfa: beyaz kağıt, siyah yazı. Yalnızca PDF için kullanılır. */
+:root {
+  --font-text: 'STIX Two Text Variable', 'Times New Roman', Times, serif;
+  font: 400 12pt / 1.5 var(--font-text);
+  color: #000;
+}
+
+:root[data-size='A5'] {
+  font-size: 10.5pt;
+  line-height: 1.45;
+}
+
+@page {
+  margin: 25mm 25mm 22mm;
+
+  @bottom-center {
+    content: counter(page);
+    font: 400 9pt 'STIX Two Text Variable', 'Times New Roman', serif;
+  }
+}
+
+@page cover {
+  @bottom-center {
+    content: none;
+  }
+}
+
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+body {
+  overflow-wrap: break-word;
+}
+
+header {
+  page: cover;
+  display: grid;
+  place-items: center;
+  height: 60vh;
+  font-size: 2.6em;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+section {
+  break-before: page;
+}
+
+section:first-child {
+  break-before: auto;
+}
+
+img {
+  display: block;
+  width: 100%;
+  margin: 0 auto 2em;
+  object-fit: cover;
+}
+
+img.tall {
+  width: 42%;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+  line-height: 1.2;
+  break-after: avoid;
+}
+
+h1 {
+  margin-bottom: 1.6em;
+  font-size: 1.8em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+h2 {
+  margin: 1.8em 0 0.6em;
+  font-size: 1.25em;
+}
+
+h3 {
+  margin: 1.6em 0 0.5em;
+  font-size: 1.1em;
+}
+
+.numeral {
+  margin-bottom: 0.2em;
+  font: 400 2.8em / 1 'Grenze Gotisch Variable', var(--font-text);
+  text-align: center;
+  break-after: avoid;
+}
+
+.tagline {
+  margin: -1.6em 0 2.4em;
+  font-style: italic;
+  text-align: center;
+}
+
+.text p {
+  orphans: 2;
+  widows: 2;
+  text-align: justify;
+}
+
+.text p + p {
+  text-indent: 1.5em;
+}
+
+.text p[data-drop-cap] {
+  text-indent: 0;
+}
+
+.text p[data-drop-cap]::first-line {
+  font-variant-caps: small-caps;
+}
+
+.drop-cap-mark,
+.drop-cap {
+  float: left;
+}
+
+.drop-cap-mark {
+  white-space: pre;
+}
+
+.drop-cap {
+  margin-right: 0.08em;
+  font-size: 3em;
+  font-variant-caps: normal;
+  line-height: 0.95;
+}
+
+blockquote {
+  margin: 1.2em 2em;
+  font-style: italic;
+}
+
+ul,
+ol {
+  margin: 0.8em 0;
+  padding-left: 1.6em;
+}
+
+hr {
+  margin: 1.8em 0;
+  border: 0;
+  color: inherit;
+  text-align: center;
+  break-after: avoid;
+}
+
+hr::after {
+  content: '*   *   *';
+  white-space: pre;
+}

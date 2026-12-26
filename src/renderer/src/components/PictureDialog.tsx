@@ -89,7 +89,7 @@ export function PictureDialog({ heading, saveLabel, removeLabel, shape, picture,
         style={{ '--ratio': shape.ratio } as CSSProperties}
         tabIndex={0}
         role="group"
-        aria-label="Kadraj. Görseli ok tuşlarıyla kaydırabilirsin."
+        aria-label="Crop area. Use the arrow keys to move the image."
         onKeyDown={onKeyDown}
         onWheel={(event) => setZoom(zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08))}
         onPointerDown={(event) => {
@@ -120,13 +120,13 @@ export function PictureDialog({ heading, saveLabel, removeLabel, shape, picture,
                 current ? refitCrop(current, ratio, shape.ratio) : defaultCrop(ratio, shape.ratio, shape.anchorY)
               )
             }}
-            onError={() => setError('Görsel dosyası açılamadı. Başka bir görsel seç.')}
+            onError={() => setError('The image file could not be opened. Choose another image.')}
           />
         </div>
       </div>
 
       <label className="crop-zoom">
-        Yakınlık
+        Zoom
         <input
           type="range"
           min={1}
@@ -138,13 +138,13 @@ export function PictureDialog({ heading, saveLabel, removeLabel, shape, picture,
         />
       </label>
       <div className="row-actions">
-        <button type="button" className="link" disabled={busy} onClick={pickAnother}>Başka görsel seç</button>
+        <button type="button" className="link" disabled={busy} onClick={pickAnother}>Choose another image</button>
         {removable && <button type="button" className="link" disabled={busy} onClick={() => save(null)}>{removeLabel}</button>}
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
-        <button type="button" className="button" onClick={onClose}>Vazgeç</button>
+        <button type="button" className="button" onClick={onClose}>Cancel</button>
         <button type="button" className="button button-primary" disabled={busy || !ready} onClick={() => crop && save({ name, crop })}>
           {saveLabel}
         </button>

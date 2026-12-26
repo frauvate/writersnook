@@ -4,6 +4,7 @@ import { api, useLoad } from '../api'
 import { LoadError } from '../components/LoadError'
 import { EntryEditor } from '../editor/EntryEditor'
 import { contentProblem } from '../editor/extensions'
+import type { Focus } from '../nav'
 
 interface Props {
   projectId: string
@@ -13,6 +14,7 @@ interface Props {
   onEntry: (entry: EntrySummary) => void
   onChapter: (story: Story, chapterId: string) => void
   onDeleted: () => void
+  focus: Focus | undefined
 }
 
 export function EntryDesk({ projectId, entryId, ...actions }: Props) {
@@ -34,8 +36,8 @@ export function EntryDesk({ projectId, entryId, ...actions }: Props) {
   if (problem) {
     return (
       <main className="workspace">
-        <h1>Bu sayfa açılamadı</h1>
-        <p>Yazın veritabanında duruyor ve değiştirilmedi, ama uygulama biçimini tanımıyor.</p>
+        <h1>This page could not be opened</h1>
+        <p>Your writing is still in the database, unchanged, but the app does not recognise its format.</p>
         <p className="muted">{problem}</p>
       </main>
     )

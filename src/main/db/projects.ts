@@ -17,7 +17,7 @@ export function projectStore(db: DatabaseSync): Stores['projects'] {
     const row = db
       .prepare(`SELECT ${COLUMNS} FROM projects WHERE id = ? AND deleted_at IS NULL`)
       .get(id)
-    if (!row) throw new Error('Proje bulunamadı.')
+    if (!row) throw new Error('Project not found.')
     return toProject(row)
   }
 
@@ -59,7 +59,7 @@ export function projectStore(db: DatabaseSync): Stores['projects'] {
       const { changes } = db
         .prepare('UPDATE projects SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL')
         .run(new Date().toISOString(), id)
-      if (Number(changes) === 0) throw new Error('Proje bulunamadı.')
+      if (Number(changes) === 0) throw new Error('Project not found.')
       return null
     }
   }

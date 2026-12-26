@@ -37,25 +37,25 @@ export function Library({ onOpen }: Props) {
         <div className="header-actions">
           {!!projects?.length && (
             <button className="button button-primary" onClick={() => setOpen({ kind: 'create' })}>
-              Yeni proje
+              New project
             </button>
           )}
         </div>
       </header>
 
-      {error && <LoadError message={`Projeler okunamadı: ${error}`} onRetry={reload} />}
+      {error && <LoadError message={`Projects could not be loaded: ${error}`} onRetry={reload} />}
 
       {coverError && <p className="error cover-error" role="alert">{coverError}</p>}
 
       {projects?.length === 0 && !error && (
         <section className="empty">
-          <h2>Kitaplığın boş</h2>
+          <h2>Your library is empty</h2>
           <p>
-            Her proje kendi dünyasıdır: hikayeleri, karakterleri, mekanları ve wikisi bir arada
-            durur.
+            Each project is its own world: its stories, characters, places and wiki live
+            together.
           </p>
           <button className="button button-primary" onClick={() => setOpen({ kind: 'create' })}>
-            İlk projeni oluştur
+            Create your first project
           </button>
         </section>
       )}
@@ -69,20 +69,20 @@ export function Library({ onOpen }: Props) {
               <div className="volume-actions">
                 <button
                   className="link"
-                  aria-label={`Düzenle: ${project.title}`}
+                  aria-label={`Edit: ${project.title}`}
                   onClick={() => setOpen({ kind: 'edit', project })}
                 >
-                  Düzenle
+                  Edit
                 </button>
-                <button className="link" aria-label={`Kapak: ${project.title}`} onClick={() => editCover(project)}>
-                  Kapak
+                <button className="link" aria-label={`Cover: ${project.title}`} onClick={() => editCover(project)}>
+                  Cover
                 </button>
                 <button
                   className="link"
-                  aria-label={`Sil: ${project.title}`}
+                  aria-label={`Delete: ${project.title}`}
                   onClick={() => setOpen({ kind: 'delete', project })}
                 >
-                  Sil
+                  Delete
                 </button>
               </div>
             </li>
@@ -92,18 +92,18 @@ export function Library({ onOpen }: Props) {
 
       {open?.kind === 'create' && (
         <EntryForm
-          heading="Yeni proje"
-          submitLabel="Projeyi oluştur"
-          descriptionLabel="Kısa açıklama"
+          heading="New project"
+          submitLabel="Create project"
+          descriptionLabel="Short description"
           onClose={close}
           onSubmit={(input) => unwrap(api.projects.create(input)).then(reload)}
         />
       )}
       {open?.kind === 'edit' && (
         <EntryForm
-          heading="Projeyi düzenle"
-          submitLabel="Kaydet"
-          descriptionLabel="Kısa açıklama"
+          heading="Edit project"
+          submitLabel="Save"
+          descriptionLabel="Short description"
           initial={open.project}
           onClose={close}
           onSubmit={(input) => unwrap(api.projects.update(open.project.id, input)).then(reload)}
@@ -111,9 +111,9 @@ export function Library({ onOpen }: Props) {
       )}
       {open?.kind === 'cover' && (
         <PictureDialog
-          heading={open.project.image ? 'Kapağı düzenle' : 'Kapak ekle'}
-          saveLabel="Kapağı kaydet"
-          removeLabel="Kapağı kaldır"
+          heading={open.project.image ? 'Edit cover' : 'Add cover'}
+          saveLabel="Save cover"
+          removeLabel="Remove cover"
           shape={shapes.cover}
           picture={open.picture}
           removable={open.project.image !== null}
@@ -123,7 +123,7 @@ export function Library({ onOpen }: Props) {
       )}
       {open?.kind === 'delete' && (
         <ConfirmDelete
-          heading="Projeyi sil"
+          heading="Delete project"
           title={open.project.title}
           onClose={close}
           onConfirm={() => unwrap(api.projects.remove(open.project.id)).then(reload)}
@@ -132,6 +132,9 @@ export function Library({ onOpen }: Props) {
     </main>
   )
 }
+
+/** Kapağa büyük yazıyla sığmayan ad */
+const isLong = (title: string) => title.length > 24 || title.split(/\s+/).some((word) => word.length > 10)
 
 /** Görsel varsa kapağı kaplar ve ad altına iner; yoksa bez cilt gösterilir. */
 function Volume({ project, onOpen }: { project: Project; onOpen: () => void }) {
@@ -148,12 +151,12 @@ function Volume({ project, onOpen }: { project: Project; onOpen: () => void }) {
     )
   }
   return (
-    <button className="volume-button" onClick={onOpen}>
+    <button className="volume-button" title={title} onClick={onOpen}>
       <span className="volume">
         <Initial className="volume-initial" title={title} />
-        <span className="volume-title">{title}</span>
+        <span className="volume-title" data-long={isLong(title) || undefined}>{title}</span>
       </span>
-      {image && <span className="muted">Kapak dosyası bulunamadı</span>}
+      {image && <span className="muted">Cover file not found</span>}
     </button>
   )
 }

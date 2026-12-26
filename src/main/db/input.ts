@@ -8,9 +8,9 @@ export const CHAPTER_DOC: DocNode = { type: 'doc', content: [{ type: 'paragraph'
 
 export function cleanEntry(input: EntryInput): EntryInput {
   if (typeof input?.title !== 'string' || typeof input.description !== 'string') {
-    throw new Error('Geçersiz bilgi.')
+    throw new Error('Invalid details.')
   }
   const title = input.title.trim()
-  if (!title) throw new Error('Bir ad yazmalısın.')
+  if (!title) throw new Error('Please enter a name.')
   return { title, description: input.description.trim() }
 }

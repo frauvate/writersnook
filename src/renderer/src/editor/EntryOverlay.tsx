@@ -87,8 +87,8 @@ function Picker({ current, editor, entries, onClose }: {
         aria-expanded="true"
         aria-controls={LIST_ID}
         aria-activedescendant={items.length ? optionId(index) : undefined}
-        aria-label="Bağlanacak kayıt"
-        placeholder="Karakter, mekan veya sayfa ara"
+        aria-label="Page to link"
+        placeholder="Search characters, places or pages"
         autoFocus
         value={query}
         onChange={(e) => { setQuery(e.target.value); setIndex(0) }}
@@ -108,9 +108,9 @@ function Picker({ current, editor, entries, onClose }: {
 }
 
 function Options({ items, index, onPick }: { items: EntrySummary[]; index: number; onPick: (entry: EntrySummary) => void }) {
-  if (items.length === 0) return <p className="options-empty">Eşleşen kayıt yok</p>
+  if (items.length === 0) return <p className="options-empty">No matching pages</p>
   return (
-    <ul className="options" role="listbox" id={LIST_ID} aria-label="Kayıtlar">
+    <ul className="options" role="listbox" id={LIST_ID} aria-label="Pages">
       {items.map((entry, i) => (
         <li
           key={entry.id}

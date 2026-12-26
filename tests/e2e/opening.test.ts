@@ -23,13 +23,13 @@ async function doubleClickStart(paragraph: number) {
 test('bölüm görseli ve büyük baş harf', { timeout: 55000 }, async () => {
   reportFailure()
   await launch()
-  await click('İlk projeni oluştur')
-  await fillForm('İskeletler Şatosu', '', 'Projeyi oluştur')
+  await click('Create your first project')
+  await fillForm('İskeletler Şatosu', '', 'Create project')
   await page.locator('.volume').click()
-  await menu('Yeni hikaye')
-  await fillForm('Kemik Bahçesi', '', 'Hikayeyi oluştur')
-  await menu('Yeni bölüm: Kemik Bahçesi')
-  await page.getByRole('textbox', { name: 'Bölüm adı' }).waitFor()
+  await menu('New story')
+  await fillForm('Kemik Bahçesi', '', 'Create story')
+  await menu('New chapter: Kemik Bahçesi')
+  await page.getByRole('textbox', { name: 'Chapter title' }).waitFor()
   await page.keyboard.type('Eşik')
   await page.keyboard.press('Enter')
   const first = 'İlk çan sesiyle birlikte şatonun bütün ışıkları söndü. Itır, elindeki kısa mumu siper ederek avluya çıktı ve bahçeye inen basamakları birer birer saymaya başladı. Kırk ikinci basamak yoktu.'
@@ -61,13 +61,13 @@ test('bölüm görseli ve büyük baş harf', { timeout: 55000 }, async () => {
   await app!.evaluate(({ dialog }, path) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
   }, file)
-  await click('Görsel ekle')
+  await click('Add image')
   await page.locator('.crop-stage').waitFor()
-  await click('Görseli kaydet')
+  await click('Save image')
   await page.locator('.banner img').waitFor()
   const banner = (await page.locator('.banner').boundingBox())!
   expect(banner.width / banner.height).toBeCloseTo(16 / 9, 1)
-  const title = (await page.getByRole('textbox', { name: 'Bölüm adı' }).boundingBox())!
+  const title = (await page.getByRole('textbox', { name: 'Chapter title' }).boundingBox())!
   expect(banner.y + banner.height).toBeLessThan(title.y)
   await page.waitForTimeout(300)
   await shot('29-bolum-acilisi')
@@ -101,13 +101,29 @@ test('bölüm görseli ve büyük baş harf', { timeout: 55000 }, async () => {
 
   // Düğmesi de var; harfin önüne ve arkasına yazmak bozmaz.
   await page.keyboard.press('Control+Home')
-  await click('Baş harf')
+  await click('Drop cap')
   expect(await caps().count()).toBe(0)
-  await click('Baş harf')
+  await click('Drop cap')
   await page.keyboard.press('Control+Home')
   await page.keyboard.type('Ve ')
   expect(await caps().allTextContents()).toEqual(['V'])
   expect(await body().locator('p').first().textContent()).toBe(`Ve ${first}`)
+
+  // İmleç büyük harfte takılmaz: "Ve İlk" içinde sağa, sözcük sözcük ve satır sonuna gidilir.
+  const selected = () => page.evaluate(() => String((globalThis as any).getSelection()))
+  for (const [keys, expected] of [
+    [['Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight'], /^Ve İ$/],
+    [['Control+Shift+ArrowRight', 'Control+Shift+ArrowRight'], /^Ve İlk ?$/],
+    [['Shift+End'], /^Ve İlk .{20,}$/],
+    [['Shift+ArrowDown', 'Shift+ArrowDown'], /^Ve İlk [^]{60,}$/]
+  ] as const) {
+    await page.keyboard.press('Control+Home')
+    for (const key of keys) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(30)
+    }
+    expect(await selected()).toMatch(expected)
+  }
   await app!.close()
 
   await launch()
@@ -116,8 +132,8 @@ test('bölüm görseli ve büyük baş harf', { timeout: 55000 }, async () => {
   await item('Eşik').click()
   await page.locator('.banner img').waitFor()
   expect(await caps().allTextContents()).toEqual(['V'])
-  await click('Görseli düzenle')
-  await click('Görseli kaldır')
+  await click('Edit image')
+  await click('Remove image')
   await page.locator('.banner').waitFor({ state: 'detached' })
   expect(remote).toEqual([])
   expect(problems).toEqual([])

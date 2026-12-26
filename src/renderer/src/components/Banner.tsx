@@ -15,7 +15,7 @@ export function Banner({ picture, label, onEdit }: { picture: Picture | null; la
   return (
     <div className="banner-empty">
       <button className="link" onClick={onEdit}>{label}</button>
-      {picture && <span className="muted">Görsel dosyası bulunamadı</span>}
+      {picture && <span className="muted">Image file not found</span>}
     </div>
   )
 }

@@ -15,7 +15,7 @@ const SELECT = `
 export function storyStore(db: DatabaseSync): Stores['stories'] {
   function get(id: string): Story {
     const row = db.prepare(`${SELECT} AND s.id = ? GROUP BY s.id`).get(id)
-    if (!row) throw new Error('Hikaye bulunamadı.')
+    if (!row) throw new Error('Story not found.')
     return { ...row } as unknown as Story
   }
 
@@ -50,7 +50,7 @@ export function storyStore(db: DatabaseSync): Stores['stories'] {
       const { changes } = db
         .prepare('UPDATE stories SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL')
         .run(new Date().toISOString(), id)
-      if (Number(changes) === 0) throw new Error('Hikaye bulunamadı.')
+      if (Number(changes) === 0) throw new Error('Story not found.')
       return null
     }
   }

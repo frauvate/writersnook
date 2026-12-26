@@ -36,7 +36,7 @@ export function EntryForm({ heading, submitLabel, descriptionLabel, initial, onS
     <Dialog title={heading} onClose={onClose}>
       <form onSubmit={submit}>
         <label>
-          Ad
+          Name
           <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
         </label>
         <label>
@@ -45,7 +45,7 @@ export function EntryForm({ heading, submitLabel, descriptionLabel, initial, onS
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
-          <button type="button" className="button" onClick={onClose}>Vazgeç</button>
+          <button type="button" className="button" onClick={onClose}>Cancel</button>
           <button type="submit" className="button button-primary" disabled={busy}>{submitLabel}</button>
         </div>
       </form>
@@ -74,10 +74,10 @@ export function ConfirmDelete({ heading, title, onConfirm, onClose }: DeleteProp
 
   return (
     <Dialog title={heading} onClose={onClose}>
-      <p>“{title}” çöp kutusuna taşınacak. Oradan geri getirebilirsin.</p>
+      <p>“{title}” will be moved to the trash. You can restore it from there.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
-        <button type="button" className="button" onClick={onClose} autoFocus>Vazgeç</button>
+        <button type="button" className="button" onClick={onClose} autoFocus>Cancel</button>
         <button type="button" className="button button-primary" onClick={confirm}>{heading}</button>
       </div>
     </Dialog>

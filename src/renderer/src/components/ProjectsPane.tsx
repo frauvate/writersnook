@@ -15,11 +15,11 @@ export function ProjectsPane({ place, onGo }: { place: Place; onGo: (place: Plac
 
   return (
     <>
-      <nav aria-label="Projeler">
-        <NavItem current={place.at === 'library'} onClick={() => onGo({ at: 'library' })}>Kitaplık</NavItem>
+      <nav aria-label="Projects">
+        <NavItem current={place.at === 'library'} onClick={() => onGo({ at: 'library' })}>Library</NavItem>
         <div className="pane-heading">
-          <h2>Projeler</h2>
-          <button className="icon-button" aria-label="Yeni proje" title="Yeni proje" onClick={() => setCreating(true)}>
+          <h2>Projects</h2>
+          <button className="icon-button" aria-label="New project" title="New project" onClick={() => setCreating(true)}>
             <Icon name="add" />
           </button>
         </div>
@@ -34,13 +34,13 @@ export function ProjectsPane({ place, onGo }: { place: Place; onGo: (place: Plac
           </NavItem>
         ))}
       </nav>
-      <NavItem className="pane-foot" current={place.at === 'trash'} onClick={() => onGo({ at: 'trash' })}>Çöp kutusu</NavItem>
+      <NavItem className="pane-foot" current={place.at === 'trash'} onClick={() => onGo({ at: 'trash' })}>Trash</NavItem>
 
       {creating && (
         <EntryForm
-          heading="Yeni proje"
-          submitLabel="Projeyi oluştur"
-          descriptionLabel="Kısa açıklama"
+          heading="New project"
+          submitLabel="Create project"
+          descriptionLabel="Short description"
           onClose={() => setCreating(false)}
           onSubmit={async (input) => open(await unwrap(api.projects.create(input)))}
         />

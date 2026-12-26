@@ -1,6 +1,7 @@
 import type {
   Chapter, ChapterDraft, ChapterStatus, ChapterSummary, Entry, EntryDraft, EntryInput, EntryKind,
-  EntrySummary, GraphData, Mentions, Picture, Project, Relation, RelationInput, Story, TrashItem, TrashKind
+  EntrySummary, ExportInput, ExportResult, GraphData, Mentions, Note, NoteTarget, Picture, Project, Relation,
+  RelationInput, SearchResult, Story, TrashItem, TrashKind
 } from './types'
 
 /** Main process'teki veri işlemleri. Arayüz bunların Promise'li halini görür (Api). */
@@ -47,6 +48,23 @@ export interface Stores {
     remove(id: string): null
     restore(id: string): null
   }
+  notes: {
+    list(target: NoteTarget): Note[]
+    create(target: NoteTarget, quote: string): Note
+    save(id: string, body: string): null
+    remove(id: string): null
+    restore(id: string): null
+  }
+  search: {
+    /** Proje verilmezse bütün projelerde arar. */
+    query(text: string, projectId: string | null): SearchResult
+  }
+  exporter: {
+    /** Yer sordurur ve dosyayı yazar. Vazgeçilirse null döner. */
+    run(input: ExportInput): Promise<ExportResult | null>
+    /** Son yazılan dosyayı klasöründe gösterir. */
+    reveal(): null
+  }
   graph: {
     get(projectId: string): GraphData
   }
@@ -67,6 +85,9 @@ export const methods = {
   chapters: ['list', 'get', 'create', 'save', 'setStatus', 'setImage', 'reorder', 'remove'],
   entries: ['list', 'get', 'create', 'save', 'mentions', 'setParent', 'setStories', 'setImage', 'remove'],
   relations: ['list', 'create', 'remove', 'restore'],
+  notes: ['list', 'create', 'save', 'remove', 'restore'],
+  search: ['query'],
+  exporter: ['run', 'reveal'],
   graph: ['get'],
   images: ['pick'],
   trash: ['list', 'restore']

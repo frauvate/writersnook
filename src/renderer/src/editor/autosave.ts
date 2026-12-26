@@ -53,14 +53,16 @@ export class Autosave<T> {
   }
 }
 
-/** Açık editörün kaydı. Ekran değiştiren ve pencereyi kapatan kod önce bunu bekler. */
-let active: Autosave<never> | null = null
+/** Açık sayfanın kayıtları: metin ve notlar. Ekran değiştiren ve pencereyi kapatan kod önce bunları bekler. */
+const active = new Set<{ flush(): Promise<void> }>()
 
 export function setActiveAutosave<T>(autosave: Autosave<T>): () => void {
-  active = autosave as unknown as Autosave<never>
-  return () => {
-    if (active === (autosave as unknown)) active = null
-  }
+  active.add(autosave)
+  return () => void active.delete(autosave)
 }
 
-export const flushActive = async (): Promise<void> => active?.flush()
+/** Biri kaydedilemese de öbürleri kaydedilir; hata sonra bildirilir. */
+export async function flushActive(): Promise<void> {
+  const results = await Promise.allSettled([...active].map((autosave) => autosave.flush()))
+  for (const result of results) if (result.status === 'rejected') throw result.reason
+}

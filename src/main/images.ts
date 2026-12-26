@@ -17,17 +17,17 @@ export function imageStore(dir: string): Stores['images'] {
   return {
     async pick() {
       const { canceled, filePaths } = await dialog.showOpenDialog({
-        title: 'Görsel seç',
+        title: 'Choose image',
         properties: ['openFile'],
-        filters: [{ name: 'Görseller', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }]
+        filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif'] }]
       })
       const source = filePaths[0]
       if (canceled || !source) return null
-      if ((await stat(source)).size > MAX_BYTES) throw new Error('Görsel 30 MB’tan büyük. Daha küçük bir dosya seç.')
+      if ((await stat(source)).size > MAX_BYTES) throw new Error('The image is larger than 30 MB. Choose a smaller file.')
 
       const bytes = await readFile(source)
       const type = imageType(bytes)
-      if (!type) throw new Error('Bu dosya açılamadı. JPG, PNG, WebP veya GIF seç.')
+      if (!type) throw new Error('This file could not be opened. Choose a JPG, PNG, WebP or GIF.')
       const name = `${randomUUID()}.${type}`
       await mkdir(dir, { recursive: true })
       await writeFile(join(dir, name), bytes, { flag: 'wx', flush: true })

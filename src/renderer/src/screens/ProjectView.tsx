@@ -18,13 +18,14 @@ export function ProjectView({ project, view, onGo }: Props) {
   const openEntry = (entry: EntrySummary) => onGo({ section: entry.kind, entryId: entry.id })
 
   if (view.section === 'stories' && view.story && view.chapterId) {
-    const { story, chapterId } = view
+    const { story, chapterId, focus } = view
     return (
       <ChapterDesk
         key={story.id}
         story={story}
         chapterId={chapterId}
-        onEntry={(entry) => onGo({ section: entry.kind, entryId: entry.id, from: view })}
+        onEntry={(entry) => onGo({ section: entry.kind, entryId: entry.id, from: { section: 'stories', story, chapterId } })}
+        focus={focus}
       />
     )
   }
@@ -49,12 +50,13 @@ export function ProjectView({ project, view, onGo }: Props) {
         entryId={view.entryId}
         back={
           from
-            ? { label: from.section === 'graph' ? 'Grafa dön' : 'Bölüme dön', go: () => onGo(from) }
+            ? { label: from.section === 'graph' ? 'Back to graph' : 'Back to chapter', go: () => onGo(from) }
             : { label: sectionLabel(section), go: () => onGo({ section }) }
         }
         onEntry={openEntry}
         onChapter={(story, chapterId) => onGo({ section: 'stories', story, chapterId })}
         onDeleted={() => onGo({ section })}
+        focus={view.focus}
       />
     )
   }
@@ -75,6 +77,7 @@ export function ProjectView({ project, view, onGo }: Props) {
           onBack={() => onGo({ section: 'stories' })}
           onChapter={(chapterId) => onGo({ section: 'stories', story: view.story, chapterId })}
           onEntry={openEntry}
+          focus={view.focus}
         />
       ) : (
         <Stories key={project.id} project={project} onOpen={(story) => onGo({ section: 'stories', story })} />

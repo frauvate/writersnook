@@ -39,7 +39,7 @@ afterAll(async () => {
 })
 
 export async function fillForm(title: string, description: string, submit: string) {
-  await page.getByLabel('Ad', { exact: true }).fill(title)
+  await page.getByLabel('Name', { exact: true }).fill(title)
   await page.getByRole('dialog').locator('textarea').fill(description)
   await page.getByRole('button', { name: submit }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -52,7 +52,7 @@ export const menu = (name: string) => page.locator('aside').getByRole('button', 
 /** İkinci menüdeki bir bölüm, hikaye, karakter ... */
 export const item = (text: string) => page.locator('#pane-contents .nav-item', { hasText: text })
 export const main = () => page.locator('main')
-export const body = () => page.getByRole('textbox', { name: 'Bölüm metni' })
+export const body = () => page.getByRole('textbox', { name: 'Chapter text' })
 
 export function reportFailure(): void {
   onTestFailed(async () => {

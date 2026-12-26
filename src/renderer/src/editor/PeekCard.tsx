@@ -14,7 +14,7 @@ export function PeekCard({ entry, onOpen, onUnlink }: Props) {
   const [failed, setFailed] = useState(false)
 
   return (
-    <div className="peek" role="group" aria-label="Bağlı kayıt">
+    <div className="peek" role="group" aria-label="Linked page">
       {entry?.image && !failed && (
         <button className="peek-image" data-kind={entry.kind} tabIndex={-1} aria-hidden="true" onClick={() => onOpen(entry)}>
           <PictureImage picture={entry.image} onError={() => setFailed(true)} />
@@ -31,11 +31,11 @@ export function PeekCard({ entry, onOpen, onUnlink }: Props) {
             {entry.excerpt && <p className="peek-excerpt">{entry.excerpt}</p>}
           </>
         ) : (
-          <span className="muted">Bu kayıt silinmiş veya başka bir projede.</span>
+          <span className="muted">This page was deleted or is in another project.</span>
         )}
         <div className="row-actions">
-          {entry && <button className="link" onClick={() => onOpen(entry)}>Sayfasını aç</button>}
-          <button className="link" onClick={onUnlink}>Bağı kaldır</button>
+          {entry && <button className="link" onClick={() => onOpen(entry)}>Open page</button>}
+          <button className="link" onClick={onUnlink}>Remove link</button>
         </div>
       </div>
     </div>

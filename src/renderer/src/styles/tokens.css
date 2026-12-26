@@ -2,26 +2,36 @@
 :root {
   color-scheme: dark;
 
-  /* Zemin: is karası, hafif kırmızıya çalar */
-  --bg: #0b0909;
-  --bg-sunken: #060505;
-  --bg-raised: #151010;
-  --line: #33211f;
-  --line-strong: #7d5a56;
+  /* Zemin: düz siyah. Mor yalnızca vurguda. */
+  --bg: #000000;
+  --bg-sunken: #000000;
+  --bg-raised: #0a090b;
+  --line: #26222b;
+  --line-strong: #6c6177;
 
   /* Metin */
-  --ink: #ddd3c7;
-  --ink-muted: #a3958a;
+  --ink: #dcd8e0;
+  --ink-muted: #9a92a3;
 
-  /* Kan kırmızısı. --blood dolgu içindir; siyah üstünde metin için --blood-text kullan */
-  --blood-deep: #3a090c;
-  --blood: #7a1116;
-  --blood-bright: #a81c22;
-  --blood-text: #e04444;
-  --on-blood: #f3e7dc;
+  /* Gece moru. --violet dolgu içindir; siyah üstünde metin için --violet-text kullan */
+  --violet-deep: #241038;
+  --violet: #451d6e;
+  --violet-bright: #65309c;
+  --violet-text: #a67fdc;
+  --on-violet: #f0e8f8;
+
+  /* Kitap kapağı: siyaha yakın bez, soluk mor yaldız */
+  --cover: #0f0618;
+  --cover-line: #452268;
+  --cover-mark: #8556b8;
+  --cover-ink: #bfa3de;
 
   --font-text: 'STIX Two Text Variable', 'Times New Roman', Times, serif;
   --font-gothic: 'Grenze Gotisch Variable', 'STIX Two Text Variable', serif;
+
+  /* Kapaktaki el yazıları: ad ve tek harf */
+  --font-hand: 'Italianno', 'STIX Two Text Variable', cursive;
+  --font-monogram: 'Monsieur La Doulaise', 'Italianno', cursive;
 
   --text-sm: 0.9375rem;
   --text-md: 1.0625rem;

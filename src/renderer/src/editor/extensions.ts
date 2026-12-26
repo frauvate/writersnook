@@ -3,7 +3,9 @@ import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
 import type { DocNode } from '../../../shared/types'
 import { DropCap } from './drop-cap'
+import { NoteMark } from '../notes/note-mark'
 import { EntryLink } from './entry-link'
+import { Find } from './find'
 
 export const extensions = [
   StarterKit.configure({
@@ -14,7 +16,9 @@ export const extensions = [
   }),
   EntryLink,
   DropCap,
-  Placeholder.configure({ placeholder: 'Yazmaya başla' })
+  NoteMark,
+  Find,
+  Placeholder.configure({ placeholder: 'Start writing' })
 ]
 
 const schema = getSchema(extensions)

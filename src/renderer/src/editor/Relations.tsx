@@ -29,7 +29,7 @@ export function Relations({ entry, entries, onEntry }: Props) {
 
   return (
     <section className="field">
-      <h2>İlişkiler</h2>
+      <h2>Relationships</h2>
       {data?.map((relation) => {
         const target = entries.find((other) => other.id === relation.entry.id)
         const title = titleOf(relation.entry)
@@ -41,21 +41,21 @@ export function Relations({ entry, entries, onEntry }: Props) {
             </span>
             <button
               className="link"
-              aria-label={`İlişkiyi kaldır: ${title}, ${relation.label}`}
+              aria-label={`Remove relationship: ${title}, ${relation.label}`}
               onClick={() => attempt(async () => {
                 await unwrap(api.relations.remove(relation.id))
                 setRemoved(relation)
                 await reload()
               })}
             >
-              Kaldır
+              Remove
             </button>
           </div>
         )
       })}
       {removed && (
         <p role="status">
-          İlişki kaldırıldı.{' '}
+          Relationship removed.{' '}
           <button
             className="link link-inline"
             onClick={() => attempt(async () => {
@@ -64,7 +64,7 @@ export function Relations({ entry, entries, onEntry }: Props) {
               await reload()
             })}
           >
-            Geri al
+            Undo
           </button>
         </p>
       )}
@@ -82,9 +82,9 @@ export function Relations({ entry, entries, onEntry }: Props) {
           })}
         />
       ) : options.length > 0 ? (
-        <button className="link" onClick={() => setAdding(true)}>İlişki ekle</button>
+        <button className="link" onClick={() => setAdding(true)}>Add relationship</button>
       ) : (
-        <p>İlişki kurmak için projeye bir karakter daha ekle.</p>
+        <p>Add another character to the project to create a relationship.</p>
       )}
     </section>
   )
@@ -110,9 +110,9 @@ function RelationForm({ entry, options, onSubmit, onCancel }: {
   return (
     <form className="relation-form" onSubmit={submit}>
       <label className="field">
-        Kiminle{entry.kind === 'character' && ' veya nereyle'}
+        With whom{entry.kind === 'character' && ' or where'}
         <select value={otherId} required autoFocus onChange={(e) => setOtherId(e.target.value)}>
-          <option value="" disabled>Seç</option>
+          <option value="" disabled>Choose</option>
           {(['character', 'location'] as const).map((kind) => {
             const group = options.filter((option) => option.kind === kind)
             return group.length > 0 && (
@@ -125,19 +125,19 @@ function RelationForm({ entry, options, onSubmit, onCancel }: {
       </label>
       {other && (
         <label className="field">
-          {both ? `${titleOf(other)}, ${titleOf(entry)} için kim?` : 'Aralarındaki bağ'}
-          <input value={label} required placeholder={both ? 'örneğin babası' : 'örneğin burada yaşıyor'} onChange={(e) => setLabel(e.target.value)} />
+          {both ? `Who is ${titleOf(other)} to ${titleOf(entry)}?` : 'How they are connected'}
+          <input value={label} required placeholder={both ? 'e.g. father' : 'e.g. lives here'} onChange={(e) => setLabel(e.target.value)} />
         </label>
       )}
       {both && (
         <label className="field">
-          {titleOf(entry)}, {titleOf(other)} için kim?
-          <input value={reverseLabel} placeholder="Boşsa aynısı yazılır" onChange={(e) => setReverseLabel(e.target.value)} />
+          Who is {titleOf(entry)} to {titleOf(other)}?
+          <input value={reverseLabel} placeholder="Leave empty to use the same" onChange={(e) => setReverseLabel(e.target.value)} />
         </label>
       )}
       <div className="row-actions">
-        <button type="submit" className="button" disabled={!other}>İlişkiyi ekle</button>
-        <button type="button" className="link" onClick={onCancel}>Vazgeç</button>
+        <button type="submit" className="button" disabled={!other}>Save relationship</button>
+        <button type="button" className="link" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   )

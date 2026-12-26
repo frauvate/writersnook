@@ -1,6 +1,6 @@
 # WritersNook: Plan
 
-Durum: **Faz 3 (bağlantılar) tamamlandı.** Sıradaki: Faz 4.
+Durum: **Faz 4 (rahatlık) sürüyor.** Arama, notlar ve dışa aktarma bitti.
 
 ## Amaç
 
@@ -30,7 +30,7 @@ Tek kişilik, tamamen lokal çalışan bir masaüstü yazar yardımcısı. Birde
 - **stories**: proje, başlık, özet
 - **chapters**: hikaye, başlık, sıra, içerik (TipTap JSON), düz metin, durum, kelime sayısı
 - **entries**: karakter, mekan ve wiki sayfası aynı tablodadır (`kind`): proje, ad, kısa tanım (rol, atmosfer), kategori, görsel, üst kayıt (şehir > ev > oda), zengin metin içerik
-- **notes**: bölüm, metindeki konum kimliği, içerik (kenar notları)
+- **notes**: bölüm, kayıt veya hikaye, bağlandığı yazı, içerik. Metindeki yeri, metnin içindeki işarettedir
 - **chapter_versions**: bölümün eski sürümleri
 
 Bağlantılar:
@@ -87,10 +87,12 @@ Bütün ekranlar aynı pencerededir: solda projeler menüsü, yanında projenin 
 - [x] Bölüm görseli, isteğe bağlı büyük baş harf, yatay mekan görselleri
 
 ### Faz 4: Rahatlık
-- [ ] Kenar notları, odak modu
-- [ ] Bütün içerikte arama
+- [x] Kenar notları: bölüm, karakter, mekan, wiki ve hikaye sayfalarında
+- [x] Bütün içerikte ve açık sayfada arama
+- [x] Word ve PDF olarak dışa aktarma
+- [ ] Odak modu
 - [ ] Sürüm geçmişi
-- [ ] DOCX ve Markdown olarak dışa aktarma
+- [ ] Markdown olarak dışa aktarma
 - [ ] Windows kurulum dosyası
 - [ ] Yedekten geri yükleme ekranı
 

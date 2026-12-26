@@ -58,7 +58,7 @@ test('geçersiz içerik eski yazının üzerine yazılmaz', () => {
   const { story, chapters } = setup()
   const { id } = chapters.create(story.id)
   chapters.save(id, { title: 'A', content: doc('değerli') })
-  expect(() => chapters.save(id, { title: 'A', content: null as unknown as DocNode })).toThrow('kaydedilmedi')
+  expect(() => chapters.save(id, { title: 'A', content: null as unknown as DocNode })).toThrow('not saved')
   expect(chapters.get(id).content).toEqual(doc('değerli'))
 })
 
@@ -77,7 +77,7 @@ test('silinen bölüm sona döner; silinen hikaye içeriğiyle geri gelir', () =
   const a = chapters.create(story.id).id
   const b = chapters.create(story.id).id
   chapters.remove(a)
-  expect(() => chapters.save(a, { title: '', content: doc('x') })).toThrow('bulunamadı')
+  expect(() => chapters.save(a, { title: '', content: doc('x') })).toThrow('not found')
   expect(trash.list()).toMatchObject([{ kind: 'chapter', id: a, parent: 'Roman' }])
 
   stories.remove(story.id)
@@ -126,14 +126,14 @@ test('kayıtlar: içerik, Türkçe sıralama ve tür ayrımı', () => {
   const entries = entryStore(db)
   for (const title of ['Zeynep', 'Çınar', 'Cem', 'Işıl', 'İnci']) {
     const { id } = entries.create(project.id, 'character')
-    entries.save(id, { title, tagline: 'rol', category: 'Ana karakter', content: doc('metin') })
+    entries.save(id, { title, tagline: 'rol', category: 'Main character', content: doc('metin') })
   }
   entries.create(project.id, 'wiki')
   const list = entries.list(project.id, 'character')
   expect(list.map((e) => e.title)).toEqual(['Cem', 'Çınar', 'Işıl', 'İnci', 'Zeynep'])
   expect(entries.get(list[0]!.id)).toMatchObject({ tagline: 'rol', content: doc('metin') })
   expect(entries.list(project.id)).toHaveLength(6)
-  expect(() => entries.save(list[0]!.id, { title: 'x' } as never)).toThrow('kaydedilmedi')
+  expect(() => entries.save(list[0]!.id, { title: 'x' } as never)).toThrow('not saved')
 })
 
 test('üst mekan: döngü, başka proje ve silinmiş üst', () => {
@@ -142,14 +142,14 @@ test('üst mekan: döngü, başka proje ve silinmiş üst', () => {
   const [city, house, room] = [1, 2, 3].map(() => entries.create(project.id, 'location').id) as [string, string, string]
   entries.setParent(house, city)
   entries.setParent(room, house)
-  expect(() => entries.setParent(city, room)).toThrow('taşınamaz')
-  expect(() => entries.setParent(city, city)).toThrow('taşınamaz')
+  expect(() => entries.setParent(city, room)).toThrow('cannot be moved')
+  expect(() => entries.setParent(city, city)).toThrow('cannot be moved')
   const other = projectStore(db).create({ title: 'Başka', description: '' })
-  expect(() => entries.setParent(entries.create(other.id, 'location').id, city)).toThrow('seçilemez')
+  expect(() => entries.setParent(entries.create(other.id, 'location').id, city)).toThrow('cannot be used')
 
   entries.remove(house)
   expect(entries.get(room).parentId).toBeNull()
-  expect(() => entries.setParent(city, room)).toThrow('taşınamaz')
+  expect(() => entries.setParent(city, room)).toThrow('cannot be moved')
   trash.restore('location', house)
   expect(entries.get(room).parentId).toBe(house)
 })
@@ -222,7 +222,7 @@ test('ilişkiler iki taraftan doğru okunur', () => {
   const itir = make('Itır', 'character')
   const omer = make('Ömer', 'character')
   const kule = make('Kule', 'location')
-  const wiki = make('Dil', 'wiki')
+  const wiki = make('Language', 'wiki')
 
   relations.create(itir, { otherId: omer, label: 'babası', reverseLabel: 'kızı' })
   relations.create(kule, { otherId: itir, label: 'yaşıyor', reverseLabel: '' })
@@ -235,7 +235,7 @@ test('ilişkiler iki taraftan doğru okunur', () => {
   relations.restore(id)
   entries.remove(omer)
   expect(relations.list(itir)).toHaveLength(1)
-  for (const [a, b] of [[itir, wiki], [itir, itir], [kule, make('Şehir', 'location')]] as const) {
+  for (const [a, b] of [[itir, wiki], [itir, itir], [kule, make('City', 'location')]] as const) {
     expect(() => relations.create(a, { otherId: b, label: 'x', reverseLabel: '' })).toThrow()
   }
 })
@@ -253,11 +253,11 @@ test('kayıt arama Türkçe harfleri ve sözcük başlarını bilir', () => {
 })
 
 test('okuma süresi dakika ve saat olarak yazılır', () => {
-  expect(readingTime(13)).toBe('1 dakikadan kısa okuma')
-  expect(readingTime(200)).toBe('yaklaşık 1 dakika okuma')
-  expect(readingTime(1500)).toBe('yaklaşık 8 dakika okuma')
-  expect(readingTime(12000)).toBe('yaklaşık 1 saat okuma')
-  expect(readingTime(15000)).toBe('yaklaşık 1 saat 15 dakika okuma')
+  expect(readingTime(13)).toBe('less than a minute to read')
+  expect(readingTime(200)).toBe('about 1 min to read')
+  expect(readingTime(1500)).toBe('about 8 min to read')
+  expect(readingTime(12000)).toBe('about 1 hr to read')
+  expect(readingTime(15000)).toBe('about 1 hr 15 min to read')
 })
 
 test('görsel ve kırpma alanı saklanır, geçersizi reddedilir', () => {
@@ -314,9 +314,9 @@ test('graf: bağlar birleşir, silinenler ve gizlenenler çıkar', () => {
   const seen = (id: string, visible = everyone) => neighbours(graph, id, visible).map(({ node, notes }) => [node.title, ...notes]).sort()
   // İlişki varken aynı ikilinin @ bağı ayrıca çizilmez.
   expect(graph.edges).toHaveLength(3)
-  expect(seen(itir)).toEqual([['Eşik', 'Burada geçiyor'], ['Ömer', 'ustası']])
+  expect(seen(itir)).toEqual([['Eşik', 'Mentions this'], ['Ömer', 'ustası']])
   expect(seen(omer)).toEqual([['Itır', 'çırağı']])
-  expect(seen(sato)).toEqual([['Kule', 'İçindeki yer']])
+  expect(seen(sato)).toEqual([['Kule', 'Place inside']])
   expect(seen(itir, visibleIds(graph.nodes, { hidden: new Set(['chapter']), storyId: null }))).toEqual([['Ömer', 'ustası']])
   expect([...visibleIds(graph.nodes, { hidden: new Set(), storyId: story.id })].sort()).toEqual([itir, chapter].sort())
 

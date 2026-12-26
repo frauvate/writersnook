@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import type { EntrySummary } from '../../../shared/types'
-import { titleOf } from '../entries'
-import { Initial } from './Initial'
 import { PictureImage } from './PictureImage'
+import { Placeholder } from './Placeholder'
 
-/** Görsel yoksa yerini adın gotik baş harfi tutar. */
+/** Görsel yoksa yerini türüne uygun bir çizim tutar. */
 export function Portrait({ entry }: { entry: EntrySummary }) {
   const [failed, setFailed] = useState<string | null>(null)
   const missing = entry.image !== null && failed === entry.image.name
@@ -14,9 +13,9 @@ export function Portrait({ entry }: { entry: EntrySummary }) {
       {entry.image && !missing ? (
         <PictureImage picture={entry.image} onError={() => setFailed(entry.image?.name ?? null)} />
       ) : (
-        <Initial className="portrait-initial" title={titleOf(entry)} />
+        <Placeholder entry={entry} />
       )}
-      {missing && <span className="portrait-missing">Görsel dosyası bulunamadı</span>}
+      {missing && <span className="portrait-missing">Image file not found</span>}
     </span>
   )
 }

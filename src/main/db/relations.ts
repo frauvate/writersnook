@@ -6,7 +6,7 @@ import type { EntryKind, Relation } from '../../shared/types'
 export function relationStore(db: DatabaseSync): Stores['relations'] {
   function setDeleted(id: string, value: string | null): null {
     const { changes } = db.prepare('UPDATE relations SET deleted_at = ? WHERE id = ?').run(value, id)
-    if (Number(changes) === 0) throw new Error('İlişki bulunamadı.')
+    if (Number(changes) === 0) throw new Error('Relationship not found.')
     return null
   }
 
@@ -31,8 +31,8 @@ export function relationStore(db: DatabaseSync): Stores['relations'] {
 
     create(entryId, input) {
       const label = input.label.trim()
-      if (!label) throw new Error('İlişkinin ne olduğunu yaz.')
-      if (entryId === input.otherId) throw new Error('Bir kayıt kendisiyle ilişkilendirilemez.')
+      if (!label) throw new Error('Describe the relationship.')
+      if (entryId === input.otherId) throw new Error('A page cannot have a relationship with itself.')
       const pair = db
         .prepare('SELECT kind, project_id AS projectId FROM entries WHERE id IN (?, ?) AND deleted_at IS NULL')
         .all(entryId, input.otherId)
@@ -41,7 +41,7 @@ export function relationStore(db: DatabaseSync): Stores['relations'] {
         pair.length !== 2 || pair[0]!['projectId'] !== pair[1]!['projectId'] ||
         !kinds.includes('character') || kinds.includes('wiki')
       ) {
-        throw new Error('Bu iki kayıt arasında ilişki kurulamaz.')
+        throw new Error('These two pages cannot have a relationship.')
       }
       db.prepare(
         'INSERT INTO relations (id, from_id, to_id, to_label, from_label, created_at) VALUES (?, ?, ?, ?, ?, ?)'

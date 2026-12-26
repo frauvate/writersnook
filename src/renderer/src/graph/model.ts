@@ -51,11 +51,11 @@ export function buildGraph(entries: EntrySummary[], data: GraphData): Graph {
   }
   for (const entry of entries) {
     if (entry.parentId) {
-      connect('parent', entry.id, entry.parentId, kinds[entry.kind].parent ?? '', entry.kind === 'location' ? 'İçindeki yer' : 'Alt sayfa')
+      connect('parent', entry.id, entry.parentId, kinds[entry.kind].parent ?? '', entry.kind === 'location' ? 'Place inside' : 'Subpage')
     }
   }
   for (const { source, target } of data.mentions) {
-    connect('mention', source, target, known.get(source)?.kind === 'chapter' ? 'Bu bölümde geçiyor' : 'Bu sayfada geçiyor', 'Burada geçiyor')
+    connect('mention', source, target, known.get(source)?.kind === 'chapter' ? 'Mentioned in this chapter' : 'Mentioned on this page', 'Mentions this')
   }
   return { nodes, edges: [...edges.values()] }
 }

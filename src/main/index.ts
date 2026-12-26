@@ -8,10 +8,13 @@ import { dailyBackup } from './db/daily-backup'
 import { openDatabase } from './db/database'
 import { entryStore } from './db/entries'
 import { graphStore } from './db/graph'
+import { noteStore } from './db/notes'
 import { projectStore } from './db/projects'
 import { relationStore } from './db/relations'
+import { searchStore } from './db/search'
 import { storyStore } from './db/stories'
 import { trashStore } from './db/trash'
+import { exportStore } from './export'
 import { imageStore, isImageName } from './images'
 
 const isDev = !app.isPackaged
@@ -61,9 +64,9 @@ function flushBeforeClose(window: BrowserWindow): void {
       const { response } = await dialog.showMessageBox(window, {
         type: 'warning',
         title: 'WritersNook',
-        message: 'Son yazdıkların kaydedilemedi.',
+        message: 'Your latest changes could not be saved.',
         detail: error,
-        buttons: ['Geri dön', 'Kaydetmeden kapat'],
+        buttons: ['Go back', 'Close without saving'],
         defaultId: 0,
         cancelId: 0,
         noLink: true
@@ -85,7 +88,7 @@ function flushBeforeClose(window: BrowserWindow): void {
     if (asking) return
     asking = true
     window.webContents.send('app:before-close')
-    timer = setTimeout(() => void finish('Uygulama yanıt vermiyor.'), 5000)
+    timer = setTimeout(() => void finish('The app is not responding.'), 5000)
   })
 }
 
@@ -96,7 +99,7 @@ function createWindow(): void {
     minWidth: 860,
     minHeight: 600,
     show: false,
-    backgroundColor: '#0b0909',
+    backgroundColor: '#000000',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -115,13 +118,25 @@ function createWindow(): void {
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
+/** Dışa aktarmanın görselleri ve PDF sayfalarını hazırladığı gizli pencere */
+async function openPrintPage(): Promise<BrowserWindow> {
+  const window = new BrowserWindow({
+    show: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+  })
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  if (devUrl) await window.loadURL(`${devUrl}/print.html`)
+  else await window.loadFile(join(__dirname, '../renderer/print.html'))
+  return window
+}
+
 let backupWarned = false
 function backupDaily(database: DatabaseSync, file: string): void {
   try {
     dailyBackup(database, file)
   } catch (error) {
     console.error('daily backup', error)
-    if (!backupWarned) dialog.showErrorBox('Günlük yedek alınamadı', `Yazıların kayıtlı, yalnızca yedek kopya oluşturulamadı.\n\n${message(error)}`)
+    if (!backupWarned) dialog.showErrorBox('Daily backup failed', `Your writing is saved. Only the backup copy could not be created.\n\n${message(error)}`)
     backupWarned = true
   }
 }
@@ -130,7 +145,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    const [window] = BrowserWindow.getAllWindows()
+    // Dışa aktarırken bir de gizli pencere vardır.
+    const window = BrowserWindow.getAllWindows().find((item) => item.isVisible() || item.isMinimized())
     if (window?.isMinimized()) window.restore()
     window?.focus()
   })
@@ -141,8 +157,8 @@ if (!app.requestSingleInstanceLock()) {
       db = openDatabase(file)
     } catch (error) {
       dialog.showErrorBox(
-        'Veritabanı açılamadı',
-        `Yazılarına dokunulmadı.\n\nDosya: ${file}\n\n${message(error)}`
+        'The database could not be opened',
+        `Your writing was not touched.\n\nFile: ${file}\n\n${message(error)}`
       )
       app.exit(1)
       return
@@ -162,6 +178,9 @@ if (!app.requestSingleInstanceLock()) {
       chapters: chapterStore(db),
       entries: entryStore(db),
       relations: relationStore(db),
+      notes: noteStore(db),
+      search: searchStore(db),
+      exporter: exportStore(db, images, openPrintPage),
       graph: graphStore(db),
       images: imageStore(images),
       trash: trashStore(db)

@@ -4,9 +4,13 @@ import { useRef, useState } from 'react'
 import type { Chapter, ChapterStatus, DocNode, EntrySummary, Picture } from '../../../shared/types'
 import { api, errorMessage, unwrap } from '../api'
 import { Banner } from '../components/Banner'
+import { ExportDialog } from '../components/ExportDialog'
 import { PictureDialog } from '../components/PictureDialog'
 import { Topbar } from '../components/Topbar'
 import { statusLabels } from '../format'
+import type { Focus } from '../nav'
+import { NotesPanel, NotesToggle } from '../notes/NotesPanel'
+import { useNotes } from '../notes/useNotes'
 import { pickPicture, shapes } from '../pictures'
 import { Autosave, type SaveState } from './autosave'
 import { EntryOverlay } from './EntryOverlay'
@@ -17,17 +21,19 @@ interface Props {
   numeral: string
   entries: EntrySummary[]
   onEntry: (entry: EntrySummary) => void
+  focus: Focus | undefined
 }
 
 /** `doc` değişmez bir nesnedir; JSON'a ancak kaydederken çevrilir. */
 type Draft = { title: string; doc: Node }
 
-export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
+export function ChapterEditor({ chapter, numeral, entries, onEntry, focus }: Props) {
   const [title, setTitle] = useState(chapter.title)
   const [status, setStatus] = useState(chapter.status)
   const [image, setImage] = useState(chapter.image)
   const [cropping, setCropping] = useState<Picture | null>(null)
   const [otherError, setOtherError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
   const [state, setState] = useState<SaveState>({ kind: 'saved' })
   const titleRef = useRef(chapter.title)
   const [autosave] = useState(
@@ -40,13 +46,14 @@ export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
 
   const { editor, overlay, hover } = useProse({
     content: chapter.content,
-    label: 'Bölüm metni',
-    autofocus: !!chapter.title,
+    label: 'Chapter text',
+    autofocus: !!chapter.title && !focus,
     entries,
     onEntry,
     onChange: (doc) => autosave.change({ title: titleRef.current, doc })
   })
   useAutosave(autosave)
+  const notes = useNotes({ kind: 'chapter', id: chapter.id }, editor, focus?.noteId)
 
   function changeTitle(value: string) {
     const next = value.replace(/\n/g, ' ')
@@ -55,7 +62,7 @@ export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
     autosave.change({ title: next, doc: editor.state.doc })
   }
 
-  const imageLabel = image ? 'Görseli düzenle' : 'Görsel ekle'
+  const imageLabel = image ? 'Edit image' : 'Add image'
   async function editImage() {
     try {
       setCropping(image ?? (await pickPicture()))
@@ -71,16 +78,18 @@ export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
       setStatus(next)
       setOtherError(null)
     } catch (cause) {
-      setOtherError(`Durum değiştirilemedi: ${errorMessage(cause)}`)
+      setOtherError(`Status could not be changed: ${errorMessage(cause)}`)
     }
   }
 
   return (
     <main className="desk">
       <Topbar>
-        <Toolbar editor={editor} overlay={overlay} />
+        <Toolbar editor={editor} overlay={overlay} onNote={notes.add} />
         <div className="desk-meta">
-          <select aria-label="Bölüm durumu" value={status} onChange={(e) => changeStatus(e.target.value as ChapterStatus)}>
+          <NotesToggle notes={notes} />
+          <button className="link" onClick={() => setExporting(true)}>Export</button>
+          <select aria-label="Chapter status" value={status} onChange={(e) => changeStatus(e.target.value as ChapterStatus)}>
             {Object.entries(statusLabels).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
@@ -89,7 +98,7 @@ export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
         </div>
       </Topbar>
 
-      <DeskError state={state} other={otherError} />
+      <DeskError state={state} other={otherError ?? notes.error} />
 
       <div className="desk-scroll">
         <article className="page">
@@ -98,8 +107,8 @@ export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
           <textarea
             className="page-title"
             rows={1}
-            aria-label="Bölüm adı"
-            placeholder="Bölümün adı"
+            aria-label="Chapter title"
+            placeholder="Chapter title"
             value={title}
             autoFocus={!chapter.title}
             onChange={(e) => changeTitle(e.target.value)}
@@ -114,12 +123,14 @@ export function ChapterEditor({ chapter, numeral, entries, onEntry }: Props) {
           <EntryOverlay editor={editor} overlay={overlay} hover={hover} entries={entries} onEntry={onEntry} />
         </article>
       </div>
-      <ProseStats editor={editor} />
+      <ProseStats editor={editor} query={focus?.find} />
+      <NotesPanel notes={notes} />
+      {exporting && <ExportDialog source={{ kind: 'chapter', id: chapter.id }} onClose={() => setExporting(false)} />}
       {cropping && (
         <PictureDialog
           heading={imageLabel}
-          saveLabel="Görseli kaydet"
-          removeLabel="Görseli kaldır"
+          saveLabel="Save image"
+          removeLabel="Remove image"
           shape={shapes.chapter}
           picture={cropping}
           removable={image !== null}

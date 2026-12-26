@@ -8,7 +8,7 @@ import { pictureColumns, readPicture } from './picture'
 import { transaction } from './database'
 
 const SUMMARY = 'id, story_id AS storyId, title, status, word_count AS wordCount'
-const MISSING = 'Bölüm bulunamadı.'
+const MISSING = 'Chapter not found.'
 
 export function chapterStore(db: DatabaseSync): Stores['chapters'] {
   function summary(id: string): ChapterSummary {
@@ -43,7 +43,7 @@ export function chapterStore(db: DatabaseSync): Stores['chapters'] {
 
     save(id, draft) {
       if (typeof draft?.title !== 'string' || draft.content?.type !== 'doc') {
-        throw new Error('Bölüm içeriği geçersiz, kaydedilmedi.')
+        throw new Error('The chapter content is invalid and was not saved.')
       }
       const { storyId } = summary(id)
       const text = plainText(draft.content)
@@ -85,7 +85,7 @@ export function chapterStore(db: DatabaseSync): Stores['chapters'] {
     reorder(storyId, ids) {
       const current = new Set(this.list(storyId).map((chapter) => chapter.id))
       if (new Set(ids).size !== ids.length || ids.length !== current.size || ids.some((id) => !current.has(id))) {
-        throw new Error('Bölüm listesi değişmiş. Sayfayı yeniden açıp tekrar dene.')
+        throw new Error('The chapter list has changed. Reopen the page and try again.')
       }
       const move = db.prepare('UPDATE chapters SET position = ? WHERE id = ?')
       transaction(db, () => ids.forEach((id, index) => move.run(index + 1, id)))

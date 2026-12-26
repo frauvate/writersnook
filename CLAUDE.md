@@ -1,6 +1,6 @@
 # WritersNook
 
-Tek kullanıcılı, lokal çalışan masaüstü yazar yardımcısı. Kullanıcıyla Türkçe konuş. Arayüz metinleri Türkçe, kod ve tanımlayıcılar İngilizce.
+Tek kullanıcılı, lokal çalışan masaüstü yazar yardımcısı. Kullanıcıyla Türkçe konuş. Arayüz metinleri, hata iletileri ve README İngilizce; kod ve tanımlayıcılar İngilizce; yorumlar ve diğer belgeler Türkçe.
 
 Kapsam, veri modeli ve fazlar `PLAN.md` içinde. İşe başlamadan oku, biten maddeleri işaretle, sonraki fazın işlerini kendiliğinden ekleme.
 
@@ -39,8 +39,12 @@ Komutlar: `npm run dev`, `npm run typecheck`, `npm test`, `npm run test:e2e` (de
 **Veri**
 - Bağlantılar kimlik (id) ile kurulur, isimle değil. İsim değişince bağlantı bozulmamalı.
 - Metin içi bağ bir işarettir (`EntryLink`, `entryId`), ayrı bir düğüm değildir: ad düz yazı kalır ki ek alabilsin. Bahsetme tabloları metinden türetilir, elle yazılmaz.
+- Kenar notu da bir işarettir (`NoteMark`, `noteId`). Not silinince işaret metinde kalır ama görünmez, geri getirince yeri hazırdır.
+- Arama metinleri `findMatches()` ile tarar, SQL ile arama yapma. Notlar ve metin ayrı `Autosave` kullanır, `flushActive()` ikisini de bekler.
+- Dışa aktarma `src/main/export/` içinde: `source.ts` toplar, `html.ts` (PDF) ve `word.ts` biçimler. Editöre yeni bir düğüm türü eklersen ikisine de ekle, tanımadıkları içerikte hata verirler.
 - Büyük baş harf paragrafın `dropCap` özelliğidir, harf metinden ayrılmaz.
 - Bölüm içeriğinin asıl kaynağı TipTap JSON'dur. Düz metin, kelime sayısı ve bahsetmeler ondan türetilir.
+- Yazılan metin Türkçe de İngilizce de olabilir. Büyük harfe çevirme ve küçük büyük harf dizgisi için dili `languageOf()` ile bul, sabit dil yazma.
 - Türkçe harflere dikkat: küçük harfe çevirirken `toLocaleLowerCase('tr')`, sıralarken `localeCompare(x, 'tr')` kullan. SQLite'ın kendi büyük/küçük harf dönüşümü `I/ı` ve `İ/i` için yeterli değil.
 
 **Tasarım**

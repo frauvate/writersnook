@@ -38,7 +38,7 @@ async function seed(pictures: string[]) {
     const cemil = await add('character', 'Cemil Bey', 'Köyün hekimi', images[2])
     const sato = await add('location', 'Kuzey Şatosu', 'Rüzgarın dinmediği yer', images[3])
     const kule = await add('location', 'Çan Kulesi', 'Yüz yıldır kilitli')
-    const bahce = await add('location', 'Kemik Bahçesi', 'Adsız mezarlar')
+    const bahce = await add('location', 'Kemik Bahçesi', 'Untitled mezarlar')
     const dil = await add('wiki', 'Kemik Dili', 'Ölülerin konuştuğu dil', undefined, nesrin)
     await add('wiki', 'Büyük Salgın', 'Köyü boşaltan kış', undefined, cemil)
     await ok(api.entries.setParent(kule, sato))
@@ -86,16 +86,16 @@ async function drawImage(name: string, width: number, height: number, hue: numbe
 test('graf çizilir, seçilir, süzülür ve düzeni hatırlar', { timeout: 55000 }, async () => {
   reportFailure()
   await launch()
-  await click('İlk projeni oluştur')
-  await fillForm('İskeletler Şatosu', '', 'Projeyi oluştur')
+  await click('Create your first project')
+  await fillForm('İskeletler Şatosu', '', 'Create project')
   await page.locator('.volume').click()
-  await menu('Graf')
-  await main().getByText('ekledikçe burada belirirler').waitFor()
-  await menu('Kitaplık')
+  await menu('Graph')
+  await main().getByText('appear here as you add them').waitFor()
+  await menu('Library')
   await seed([await drawImage('a.png', 300, 400, 350), await drawImage('b.png', 300, 400, 30), await drawImage('c.png', 300, 400, 200), await drawImage('d.png', 400, 300, 220)])
 
   await page.locator('.volume').click()
-  await menu('Graf')
+  await menu('Graph')
   await page.locator('.graph-node img').nth(3).waitFor()
   expect(await page.locator('.graph-node').count()).toBe(13)
   expect(await page.locator('.graph-edges line[data-kind="relation"]').count()).toBe(4)
@@ -124,17 +124,23 @@ test('graf çizilir, seçilir, süzülür ve düzeni hatırlar', { timeout: 5500
     expect(at.x + at.width / 2, name).toBeLessThan(stage.x + stage.width)
   }
   await shot('28-graf-secili')
+  // Seçili düğüm renkli, ötekiler üzerine gelinene kadar siyah beyaz
+  const filter = (name: string) => page.locator('.graph-node', { hasText: name }).locator('img').evaluate((img) => getComputedStyle(img).filter)
+  expect(await filter('Itır')).toBe('none')
+  expect(await filter('Ömer Kalfa')).toBe('grayscale(1)')
+  await page.locator('.graph-node', { hasText: 'Ömer Kalfa' }).hover()
+  await expect.poll(() => filter('Ömer Kalfa')).toBe('none')
   await panel.getByRole('button', { name: 'Ömer Kalfa' }).click()
   await panel.getByText('çırağı').waitFor()
-  await click('Kapat')
+  await click('Close')
 
   // Süzgeçler
-  await click('Bölümler')
+  await click('Chapters')
   expect(await page.locator('.graph-node').count()).toBe(9)
-  await click('Bölümler')
-  await page.getByLabel('Hikaye', { exact: true }).selectOption({ label: 'Salgın Kışı' })
+  await click('Chapters')
+  await page.getByLabel('Story', { exact: true }).selectOption({ label: 'Salgın Kışı' })
   expect(await page.locator('.graph-node').count()).toBe(3)
-  await page.getByLabel('Hikaye', { exact: true }).selectOption({ label: 'Bütün hikayeler' })
+  await page.getByLabel('Story', { exact: true }).selectOption({ label: 'All stories' })
 
   // Elle taşınan yerinde kalır ve sürüklemek seçmez.
   const before = (await node('Kemik Dili').boundingBox())!
@@ -154,18 +160,18 @@ test('graf çizilir, seçilir, süzülür ve düzeni hatırlar', { timeout: 5500
 
   // Sayfa açılır, grafa dönülür, düzen aynı kalır.
   await itir.dblclick()
-  await click('Grafa dön')
+  await click('Back to graph')
   await node('Kemik Dili').waitFor()
   expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('graph:')))).toBe(true)
-  await click('Yeniden diz')
+  await click('Rearrange')
   expect(await offset()).not.toBeCloseTo(moved, 2)
 
   // Yakınlaştırma ve bölüm açma
-  await click('Yaklaş')
-  await click('Sığdır')
+  await click('Zoom in')
+  await click('Fit')
   await node('İlk Kar').click()
-  await click('Bölümü aç')
-  await page.getByRole('textbox', { name: 'Bölüm metni' }).waitFor()
+  await click('Open chapter')
+  await page.getByRole('textbox', { name: 'Chapter text' }).waitFor()
   await main().getByText('İlk Kar').waitFor()
   expect(remote).toEqual([])
   expect(problems).toEqual([])

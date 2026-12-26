@@ -5,14 +5,16 @@ import { LoadError } from '../components/LoadError'
 import { ChapterEditor } from '../editor/ChapterEditor'
 import { contentProblem } from '../editor/extensions'
 import { roman } from '../format'
+import type { Focus } from '../nav'
 
 interface Props {
   story: Story
   chapterId: string
   onEntry: (entry: EntrySummary) => void
+  focus: Focus | undefined
 }
 
-export function ChapterDesk({ story, chapterId, onEntry }: Props) {
+export function ChapterDesk({ story, chapterId, onEntry, focus }: Props) {
   const list = useLive(useCallback(() => api.chapters.list(story.id), [story.id]))
   const entries = useLoad(useCallback(() => api.entries.list(story.projectId), [story.projectId]))
   const opened = useLoad(useCallback(() => api.chapters.get(chapterId), [chapterId]))
@@ -31,8 +33,8 @@ export function ChapterDesk({ story, chapterId, onEntry }: Props) {
   if (problem) {
     return (
       <main className="workspace">
-        <h1>Bu bölüm açılamadı</h1>
-        <p>Yazın veritabanında duruyor ve değiştirilmedi, ama uygulama biçimini tanımıyor.</p>
+        <h1>This chapter could not be opened</h1>
+        <p>Your writing is still in the database, unchanged, but the app does not recognise its format.</p>
         <p className="muted">{problem}</p>
       </main>
     )
@@ -45,6 +47,7 @@ export function ChapterDesk({ story, chapterId, onEntry }: Props) {
       numeral={roman(list.data.findIndex((item) => item.id === chapter.id) + 1)}
       entries={entries.data}
       onEntry={onEntry}
+      focus={focus}
     />
   )
 }

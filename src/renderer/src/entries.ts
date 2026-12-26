@@ -17,43 +17,43 @@ interface KindText {
 /** Üç kayıt türünün arayüzdeki bütün farkları burada. */
 export const kinds: Record<EntryKind, KindText> = {
   character: {
-    singular: 'Karakter',
-    plural: 'Karakterler',
-    untitled: 'Adsız karakter',
-    create: 'Yeni karakter',
-    createFirst: 'İlk karakterini oluştur',
-    remove: 'Karakteri sil',
-    empty: 'Karakterler bu projenin bütün hikayelerinde ortaktır. Birini bir kez yaz, istediğin hikayeye bağla.',
-    tagline: 'Rolü, örneğin şatonun son bekçisi',
-    category: 'Önem',
-    categories: ['Ana karakter', 'Yan karakter', 'Karşıt karakter'],
+    singular: 'Character',
+    plural: 'Characters',
+    untitled: 'Untitled character',
+    create: 'New character',
+    createFirst: 'Create your first character',
+    remove: 'Delete character',
+    empty: 'Characters are shared by every story in this project. Write one once and link it to any story you like.',
+    tagline: 'Their role, e.g. last keeper of the castle',
+    category: 'Importance',
+    categories: ['Main character', 'Side character', 'Antagonist'],
     parent: null
   },
   location: {
-    singular: 'Mekan',
-    plural: 'Mekanlar',
-    untitled: 'Adsız mekan',
-    create: 'Yeni mekan',
-    createFirst: 'İlk mekanını oluştur',
-    remove: 'Mekanı sil',
-    empty: 'Şehirler, evler, odalar. Bir mekanı başka bir mekanın içine yerleştirebilirsin.',
-    tagline: 'Atmosferini bir cümleyle anlat',
-    category: 'Tür',
-    categories: ['Bölge', 'Şehir', 'Yapı', 'Oda', 'Doğa'],
-    parent: 'İçinde bulunduğu yer'
+    singular: 'Place',
+    plural: 'Places',
+    untitled: 'Untitled place',
+    create: 'New place',
+    createFirst: 'Create your first place',
+    remove: 'Delete place',
+    empty: 'Cities, houses, rooms. A place can sit inside another place.',
+    tagline: 'Describe its atmosphere in one sentence',
+    category: 'Type',
+    categories: ['Region', 'City', 'Building', 'Room', 'Nature'],
+    parent: 'Located in'
   },
   wiki: {
     singular: 'Wiki',
     plural: 'Wiki',
-    untitled: 'Adsız sayfa',
-    create: 'Yeni sayfa',
-    createFirst: 'İlk sayfanı oluştur',
-    remove: 'Sayfayı sil',
-    empty: 'Dünyanın kuralları burada durur: büyü sistemi, dil, kültür, tarih ve kendi ekleyeceğin kategoriler.',
-    tagline: 'Kısa açıklama',
-    category: 'Kategori',
-    categories: ['Büyü sistemi', 'Dil', 'Kültür', 'Tarih'],
-    parent: 'Üst sayfa'
+    untitled: 'Untitled page',
+    create: 'New page',
+    createFirst: 'Create your first page',
+    remove: 'Delete page',
+    empty: 'The rules of your world live here: magic system, language, culture, history and any category you add.',
+    tagline: 'Short description',
+    category: 'Category',
+    categories: ['Magic system', 'Language', 'Culture', 'History'],
+    parent: 'Parent page'
   }
 }
 

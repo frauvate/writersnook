@@ -1,13 +1,14 @@
 import type { Node } from '@tiptap/pm/model'
 import { useEditor, useEditorState, type Editor } from '@tiptap/react'
 import { useEffect, useRef, useState } from 'react'
-import { countWords } from '../../../shared/text'
+import { countWords, languageOf } from '../../../shared/text'
 import type { DocNode, EntrySummary } from '../../../shared/types'
 import { readingTime, words } from '../format'
 import { setActiveAutosave, type Autosave, type SaveState } from './autosave'
 import { hasDropCap, toggleDropCap } from './drop-cap'
 import { entrySuggestion, OverlayStore, peekAt, PeekHover, rectAt } from './entry-link'
 import { extensions } from './extensions'
+import { FindBar } from './FindBar'
 
 interface Options {
   content: DocNode
@@ -34,7 +35,7 @@ export function useProse(options: Options): { editor: Editor; overlay: OverlaySt
     content,
     autofocus: autofocus ? 'start' : false,
     editorProps: {
-      attributes: { class: 'prose', 'aria-label': label, role: 'textbox', 'aria-multiline': 'true' },
+      attributes: ({ doc }) => ({ class: 'prose', 'aria-label': label, role: 'textbox', 'aria-multiline': 'true', lang: languageOf(doc.textContent) }),
       handleClick(_view, pos, event) {
         const opened = peekAt(editor, overlay, pos)
         const peek = overlay.get()
@@ -108,14 +109,19 @@ export function focusStart(editor: Editor): void {
 
 const wordsIn = (doc: Node) => countWords(doc.textBetween(0, doc.content.size, '\n', '\n'))
 
-/** Yazının altında, köşede: kelime sayısı ve tahmini okuma süresi */
-export function ProseStats({ editor }: { editor: Editor }) {
+/** Yazının altında: solda sayfa içi arama, sağ köşede kelime sayısı ve tahmini okuma süresi */
+export function ProseStats({ editor, query }: { editor: Editor; query?: string }) {
   const count = useEditorState({ editor, selector: ({ editor }) => wordsIn(editor.state.doc) })
-  return <footer className="desk-foot">{words(count)}{count > 0 && `, ${readingTime(count)}`}</footer>
+  return (
+    <footer className="desk-foot">
+      <FindBar editor={editor} query={query} />
+      <span>{words(count)}{count > 0 && `, ${readingTime(count)}`}</span>
+    </footer>
+  )
 }
 
 export function SaveLabel({ state }: { state: SaveState }) {
-  const label = { saved: 'Kaydedildi', saving: 'Kaydediliyor', error: 'Kaydedilmedi' }[state.kind]
+  const label = { saved: 'Saved', saving: 'Saving', error: 'Not saved' }[state.kind]
   return <span className="save-state">{label}</span>
 }
 
@@ -124,13 +130,13 @@ export function DeskError({ state, other }: { state: SaveState; other: string | 
   return (
     <p className="desk-error" role="alert">
       {state.kind === 'error'
-        ? `Kaydedilemedi: ${state.message} Yazın ekranda duruyor, yeniden deneniyor.`
+        ? `Could not save: ${state.message} Your writing is still on screen, trying again.`
         : other}
     </p>
   )
 }
 
-export function Toolbar({ editor, overlay }: { editor: Editor; overlay: OverlayStore }) {
+export function Toolbar({ editor, overlay, onNote }: { editor: Editor; overlay: OverlayStore; onNote: () => void }) {
   const active = useEditorState({
     editor,
     selector: ({ editor }) => ({
@@ -142,20 +148,22 @@ export function Toolbar({ editor, overlay }: { editor: Editor; overlay: OverlayS
     })
   })
   const tools = [
-    { label: 'Kalın', className: 'tool-bold', pressed: active.bold, run: () => editor.chain().focus().toggleBold().run() },
-    { label: 'İtalik', className: 'tool-italic', pressed: active.italic, run: () => editor.chain().focus().toggleItalic().run() },
-    { label: 'Başlık', pressed: active.heading, run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: 'Baş harf', pressed: active.dropCap, run: () => toggleDropCap(editor) },
-    { label: 'Alıntı', pressed: active.quote, run: () => editor.chain().focus().toggleBlockquote().run() },
-    { label: 'Sahne arası', run: () => editor.chain().focus().setHorizontalRule().run() },
-    { label: 'Bağ', run: () => startLink(editor, overlay) }
+    { label: 'Bold', className: 'tool-bold', pressed: active.bold, run: () => editor.chain().focus().toggleBold().run() },
+    { label: 'Italic', className: 'tool-italic', pressed: active.italic, run: () => editor.chain().focus().toggleItalic().run() },
+    { label: 'Heading', pressed: active.heading, run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+    { label: 'Drop cap', pressed: active.dropCap, run: () => toggleDropCap(editor) },
+    { label: 'Quote', pressed: active.quote, run: () => editor.chain().focus().toggleBlockquote().run() },
+    { label: 'Scene break', run: () => editor.chain().focus().setHorizontalRule().run() },
+    { label: 'Link', run: () => startLink(editor, overlay) },
+    { label: 'Note', title: 'Adds a note to the selection, or to the page if nothing is selected (Ctrl+Shift+M)', run: onNote }
   ]
   return (
-    <div className="toolbar" role="group" aria-label="Biçim">
+    <div className="toolbar" role="group" aria-label="Formatting">
       {tools.map((tool) => (
         <button
           key={tool.label}
           className={`tool ${tool.className ?? ''}`}
+          title={tool.title}
           aria-pressed={tool.pressed}
           onMouseDown={(e) => e.preventDefault()}
           onClick={tool.run}

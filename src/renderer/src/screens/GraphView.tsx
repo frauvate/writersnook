@@ -19,7 +19,7 @@ const filters: { kind: NodeKind; label: string }[] = [
   { kind: 'character', label: kinds.character.plural },
   { kind: 'location', label: kinds.location.plural },
   { kind: 'wiki', label: kinds.wiki.plural },
-  { kind: 'chapter', label: 'Bölümler' }
+  { kind: 'chapter', label: 'Chapters' }
 ]
 
 export function GraphView({ project, onEntry, onChapter }: Props) {
@@ -40,9 +40,9 @@ export function GraphView({ project, onEntry, onChapter }: Props) {
   if (graph.nodes.length === 0) {
     return (
       <main className="workspace">
-        <h1>Graf</h1>
+        <h1>Graph</h1>
         <p className="muted summary">
-          Karakter, mekan ve bölüm ekledikçe burada belirirler. Aralarındaki çizgiler metindeki @ bağlarından ve sayfalardaki ilişkilerden çizilir.
+          Characters, places and chapters appear here as you add them. The lines between them come from @ links in your text and relationships on their pages.
         </p>
       </main>
     )
@@ -90,21 +90,21 @@ function GraphPage({ graph, stories, project, onEntry, onChapter }: Props & { gr
   }
 
   return (
-    <main className="graph" aria-label="Graf">
+    <main className="graph" aria-label="Graph">
       <Topbar>
-        <div className="toolbar graph-filters" role="group" aria-label="Görünenler">
+        <div className="toolbar graph-filters" role="group" aria-label="Shown items">
           {filters.map(({ kind, label }) => (
             <button key={kind} className="tool" aria-pressed={!hidden.has(kind)} onClick={() => toggle(kind)}>{label}</button>
           ))}
         </div>
         <div className="desk-meta">
           {stories.length > 1 && (
-            <select aria-label="Hikaye" value={storyId ?? ''} onChange={(event) => setStoryId(event.target.value || null)}>
-              <option value="">Bütün hikayeler</option>
+            <select aria-label="Story" value={storyId ?? ''} onChange={(event) => setStoryId(event.target.value || null)}>
+              <option value="">All stories</option>
               {stories.map((story) => <option key={story.id} value={story.id}>{story.title}</option>)}
             </select>
           )}
-          {Object.keys(pinned).length > 0 && <button className="link" onClick={rearrange}>Yeniden diz</button>}
+          {Object.keys(pinned).length > 0 && <button className="link" onClick={rearrange}>Rearrange</button>}
         </div>
       </Topbar>
 
@@ -118,9 +118,9 @@ function GraphPage({ graph, stories, project, onEntry, onChapter }: Props & { gr
           onOpen={open}
           onMove={move}
         />
-        {visible.size === 0 && <p className="graph-hint">Bu seçimde gösterilecek bir şey yok.</p>}
+        {visible.size === 0 && <p className="graph-hint">Nothing to show for this selection.</p>}
         {visible.size > 0 && graph.edges.length === 0 && (
-          <p className="graph-hint">Henüz bağ yok. Metinde @ yazınca veya bir karakterin sayfasından ilişki ekleyince çizgiler oluşur.</p>
+          <p className="graph-hint">No links yet. Lines appear when you type @ in your text or add a relationship on a character's page.</p>
         )}
       </div>
       {node && <NodePanel key={node.id} node={node} graph={graph} visible={visible} onSelect={setSelected} onOpen={() => open(node.id)} />}
@@ -149,8 +149,8 @@ function NodePanel({ node, graph, visible, onSelect, onOpen }: {
         {node.kind !== 'chapter' && node.entry.tagline && <span className="peek-tagline">{node.entry.tagline}</span>}
         <span className="muted">{node.kind === 'chapter' ? node.chapter.storyTitle : kinds[node.kind].singular}</span>
         <div className="row-actions">
-          <button className="link" onClick={onOpen}>{node.kind === 'chapter' ? 'Bölümü aç' : 'Sayfasını aç'}</button>
-          <button className="link" onClick={() => onSelect(null)}>Kapat</button>
+          <button className="link" onClick={onOpen}>{node.kind === 'chapter' ? 'Open chapter' : 'Open page'}</button>
+          <button className="link" onClick={() => onSelect(null)}>Close</button>
         </div>
         {links.length > 0 && (
           <ul className="graph-links">

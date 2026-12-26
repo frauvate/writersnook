@@ -3,7 +3,7 @@
   "productName": "WritersNook",
   "version": "0.1.0",
   "private": true,
-  "description": "Lokal çalışan masaüstü yazar yardımcısı",
+  "description": "A desktop writing companion that keeps everything on your computer",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -16,6 +16,8 @@
   "devDependencies": {
     "@fontsource-variable/grenze-gotisch": "^6.0.0",
     "@fontsource-variable/stix-two-text": "^6.0.0",
+    "@fontsource/italianno": "^6.0.0",
+    "@fontsource/monsieur-la-doulaise": "^6.0.0",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extensions": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
@@ -28,6 +30,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "d3-force": "^3.0.1",
+    "docx": "^9.21.0",
     "electron": "^45.8.2",
     "electron-vite": "^6.0.0",
     "playwright-core": "^1.66.1",

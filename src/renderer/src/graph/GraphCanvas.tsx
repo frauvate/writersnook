@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { PictureImage } from '../components/PictureImage'
+import { Placeholder } from '../components/Placeholder'
 import { roman } from '../format'
 import { fit, zoomAt, type Camera, type Point, type Positions } from './layout'
 import { withNeighbours, type Graph, type GraphNode } from './model'
@@ -114,9 +115,9 @@ export function GraphCanvas({ graph, positions, visible, selected, onSelect, onO
         <World {...{ graph, positions, visible, selected, near, onSelect, onOpen, onMove, reveal, scaleOf }} />
       </div>
       <div className="graph-zoom" onPointerDown={(event) => event.stopPropagation()}>
-        <button className="icon-button" aria-label="Yaklaş" title="Yaklaş" onClick={() => zoom(1.25)}><Icon name="add" /></button>
-        <button className="icon-button" aria-label="Uzaklaş" title="Uzaklaş" onClick={() => zoom(0.8)}><Icon name="remove" /></button>
-        <button className="link" onClick={fitAll}>Sığdır</button>
+        <button className="icon-button" aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1.25)}><Icon name="add" /></button>
+        <button className="icon-button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(0.8)}><Icon name="remove" /></button>
+        <button className="link" onClick={fitAll}>Fit</button>
       </div>
     </div>
   )
@@ -216,5 +217,5 @@ function NodeFace({ node }: { node: GraphNode }) {
   if (node.entry.image && !failed) {
     return <span className="graph-face"><PictureImage picture={node.entry.image} onError={() => setFailed(true)} /></span>
   }
-  return <span className="graph-face" aria-hidden="true">{[...node.title][0]?.toLocaleUpperCase('tr')}</span>
+  return <span className="graph-face"><Placeholder entry={node.entry} /></span>
 }

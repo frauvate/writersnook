@@ -94,5 +94,32 @@ export const migrations: string[] = [
    ALTER TABLE projects ADD COLUMN image_crop TEXT;`,
 
   `ALTER TABLE chapters ADD COLUMN image TEXT;
-   ALTER TABLE chapters ADD COLUMN image_crop TEXT;`
+   ALTER TABLE chapters ADD COLUMN image_crop TEXT;`,
+
+  `CREATE TABLE notes (
+     id         TEXT PRIMARY KEY,
+     chapter_id TEXT REFERENCES chapters(id),
+     entry_id   TEXT REFERENCES entries(id),
+     story_id   TEXT REFERENCES stories(id),
+     quote      TEXT NOT NULL DEFAULT '',
+     body       TEXT NOT NULL DEFAULT '',
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL,
+     deleted_at TEXT,
+     CHECK ((chapter_id IS NOT NULL) + (entry_id IS NOT NULL) + (story_id IS NOT NULL) = 1)
+   ) STRICT;
+   CREATE INDEX notes_chapter ON notes(chapter_id);
+   CREATE INDEX notes_entry ON notes(entry_id);
+   CREATE INDEX notes_story ON notes(story_id);`,
+
+  // Arayüz İngilizceye geçti: yalnızca uygulamanın önerdiği hazır kategoriler çevrilir, elle yazılanlara dokunulmaz.
+  `UPDATE entries SET category = CASE category
+     WHEN 'Ana karakter' THEN 'Main character' WHEN 'Yan karakter' THEN 'Side character' WHEN 'Karşıt karakter' THEN 'Antagonist' END
+   WHERE kind = 'character' AND category IN ('Ana karakter', 'Yan karakter', 'Karşıt karakter');
+   UPDATE entries SET category = CASE category
+     WHEN 'Bölge' THEN 'Region' WHEN 'Şehir' THEN 'City' WHEN 'Yapı' THEN 'Building' WHEN 'Oda' THEN 'Room' WHEN 'Doğa' THEN 'Nature' END
+   WHERE kind = 'location' AND category IN ('Bölge', 'Şehir', 'Yapı', 'Oda', 'Doğa');
+   UPDATE entries SET category = CASE category
+     WHEN 'Büyü sistemi' THEN 'Magic system' WHEN 'Dil' THEN 'Language' WHEN 'Kültür' THEN 'Culture' WHEN 'Tarih' THEN 'History' END
+   WHERE kind = 'wiki' AND category IN ('Büyü sistemi', 'Dil', 'Kültür', 'Tarih');`
 ]

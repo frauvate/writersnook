@@ -3,25 +3,32 @@ import type { ChapterSummary, EntryKind, EntrySummary, Story } from '../../../sh
 import { api, errorMessage, unwrap, useLoad } from '../api'
 import { EntryCard } from '../components/EntryCard'
 import { ConfirmDelete } from '../components/EntryDialogs'
+import { ExportDialog } from '../components/ExportDialog'
 import { Icon } from '../components/Icon'
 import { LoadError } from '../components/LoadError'
 import { kinds, titleOf } from '../entries'
 import { roman, statusLabels, UNTITLED_CHAPTER, words } from '../format'
+import type { Focus } from '../nav'
+import { NoteList } from '../notes/NotesPanel'
+import { useNotes } from '../notes/useNotes'
 
 interface Props {
   story: Story
   onBack: () => void
   onChapter: (id: string) => void
   onEntry: (entry: EntrySummary) => void
+  focus: Focus | undefined
 }
 
-export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
+export function StoryContents({ story, onBack, onChapter, onEntry, focus }: Props) {
   const { data: chapters, error, reload, setData, setError } = useLoad(
     useCallback(() => api.chapters.list(story.id), [story.id])
   )
   const entries = useLoad(useCallback(() => api.entries.list(story.projectId), [story.projectId]))
   const linked = (kind: EntryKind) =>
     entries.data?.filter((entry) => entry.kind === kind && (entry.storyIds.includes(story.id) || entry.mentionedStoryIds.includes(story.id))) ?? []
+  const notes = useNotes({ kind: 'story', id: story.id }, null, focus?.noteId)
+  const [exporting, setExporting] = useState(false)
   const [deleting, setDeleting] = useState<ChapterSummary | null>(null)
   const [dragged, setDragged] = useState<string | null>(null)
   const [target, setTarget] = useState<string | null>(null)
@@ -52,11 +59,14 @@ export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
 
   return (
     <>
-      <button className="link" onClick={onBack}><Icon name="back" />Hikayeler</button>
+      <button className="link" onClick={onBack}><Icon name="back" />Stories</button>
       <header className="page-header">
         <h1>{story.title}</h1>
         {!!chapters?.length && (
-          <button className="button button-primary" onClick={create}>Yeni bölüm</button>
+          <div className="header-actions">
+            <button className="link" onClick={() => setExporting(true)}>Export</button>
+            <button className="button button-primary" onClick={create}>New chapter</button>
+          </div>
         )}
       </header>
       {story.description && <p className="muted summary">{story.description}</p>}
@@ -65,8 +75,8 @@ export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
 
       {chapters?.length === 0 && (
         <section className="empty">
-          <p>Henüz bölüm yok. İlk bölümü açıp hemen yazmaya başlayabilirsin.</p>
-          <button className="button button-primary" onClick={create}>İlk bölümü yaz</button>
+          <p>No chapters yet. Open the first one and start writing right away.</p>
+          <button className="button button-primary" onClick={create}>Write the first chapter</button>
         </section>
       )}
 
@@ -104,13 +114,13 @@ export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
                 <span className="muted">{statusLabels[chapter.status]}, {words(chapter.wordCount)}</span>
               </button>
               <div className="row-actions">
-                <button className="link" aria-label={`Yukarı taşı: ${title}`} disabled={index === 0} onClick={() => move(chapter.id, index - 1)}>
+                <button className="link" aria-label={`Move up: ${title}`} disabled={index === 0} onClick={() => move(chapter.id, index - 1)}>
                   <Icon name="up" />
                 </button>
-                <button className="link" aria-label={`Aşağı taşı: ${title}`} disabled={index === chapters.length - 1} onClick={() => move(chapter.id, index + 1)}>
+                <button className="link" aria-label={`Move down: ${title}`} disabled={index === chapters.length - 1} onClick={() => move(chapter.id, index + 1)}>
                   <Icon name="down" />
                 </button>
-                <button className="link" aria-label={`Sil: ${title}`} onClick={() => setDeleting(chapter)}>Sil</button>
+                <button className="link" aria-label={`Delete: ${title}`} onClick={() => setDeleting(chapter)}>Delete</button>
               </div>
             </li>
           )
@@ -136,9 +146,19 @@ export function StoryContents({ story, onBack, onChapter, onEntry }: Props) {
         )
       })}
 
+      <section className="linked story-notes" aria-label="Notes">
+        <h2>Notes</h2>
+        {notes.error && <p className="error" role="alert">{notes.error}</p>}
+        <NoteList notes={notes} />
+        <button className="link" onClick={notes.add}>Add note</button>
+      </section>
+
+      {exporting && chapters && (
+        <ExportDialog source={{ kind: 'story', id: story.id }} chapters={chapters} onClose={() => setExporting(false)} />
+      )}
       {deleting && (
         <ConfirmDelete
-          heading="Bölümü sil"
+          heading="Delete chapter"
           title={deleting.title || UNTITLED_CHAPTER}
           onClose={() => setDeleting(null)}
           onConfirm={() => unwrap(api.chapters.remove(deleting.id)).then(reload)}

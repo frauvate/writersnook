@@ -11,11 +11,11 @@ export function readPicture(row: Record<string, unknown>): Picture | null {
 /** Sütunlara yazılacak iki değer. Kırpma alanı görselin dışına taşamaz. */
 export function pictureColumns(picture: Picture | null): [string | null, string | null] {
   if (picture === null) return [null, null]
-  if (typeof picture?.name !== 'string' || !isImageName(picture.name)) throw new Error('Geçersiz görsel.')
+  if (typeof picture?.name !== 'string' || !isImageName(picture.name)) throw new Error('Invalid image.')
   if (!picture.crop) return [picture.name, null]
   const { x, y, width, height } = picture.crop
   const inside = (start: number, size: number) =>
     Number.isFinite(start) && Number.isFinite(size) && start >= 0 && size > 0 && start + size <= 1.0001
-  if (!inside(x, width) || !inside(y, height)) throw new Error('Geçersiz kırpma alanı.')
+  if (!inside(x, width) || !inside(y, height)) throw new Error('Invalid crop area.')
   return [picture.name, JSON.stringify({ x, y, width, height })]
 }

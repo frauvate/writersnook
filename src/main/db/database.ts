@@ -34,7 +34,7 @@ export function openDatabase(file: string, migrations: string[] = allMigrations)
   try {
     const version = schemaVersion(db)
     if (version > migrations.length) {
-      throw new Error('Bu veritabanı uygulamanın daha yeni bir sürümüyle oluşturulmuş.')
+      throw new Error('This database was created by a newer version of the app.')
     }
     db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;')
 

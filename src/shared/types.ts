@@ -118,7 +118,7 @@ export interface EntryDraft {
   content: DocNode
 }
 
-export type TrashKind = 'project' | 'story' | 'chapter' | EntryKind
+export type TrashKind = 'project' | 'story' | 'chapter' | 'note' | EntryKind
 
 export interface TrashItem {
   kind: TrashKind
@@ -144,4 +144,61 @@ export interface GraphData {
   mentions: { source: string; target: string }[]
   /** `targetLabel`: target, source'a göre nedir */
   relations: { source: string; target: string; targetLabel: string; sourceLabel: string }[]
+}
+
+/** Not eklenebilen sayfalar */
+export interface NoteTarget {
+  kind: 'chapter' | 'entry' | 'story'
+  id: string
+}
+
+export interface Note {
+  id: string
+  /** Notun bağlandığı yazı. Boşsa not bütün sayfaya aittir. */
+  quote: string
+  body: string
+}
+
+export type SearchKind = 'chapter' | 'story' | 'note' | EntryKind
+
+export interface SearchHit {
+  kind: SearchKind
+  /** Bölümün, kaydın, hikayenin veya notun kimliği */
+  id: string
+  /** Açılacak sayfanın adı */
+  title: string
+  projectId: string
+  projectTitle: string
+  storyId: string | null
+  storyTitle: string | null
+  /** Notun ait olduğu sayfa */
+  target: { kind: 'chapter' | 'story' | EntryKind; id: string } | null
+  /** Sayfanın metninde kaç kez geçtiği. 0 ise yalnızca adında veya kısa tanımındadır. */
+  count: number
+  before: string
+  match: string
+  after: string
+}
+
+export interface SearchResult {
+  hits: SearchHit[]
+  /** Listelenenden fazlası olabilir. */
+  total: number
+}
+
+export type ExportFormat = 'docx' | 'pdf'
+
+export interface ExportInput {
+  source: NoteTarget
+  /** Hikayede dışa aktarılacak bölümler */
+  chapterIds?: string[]
+  format: ExportFormat
+  pageSize: 'A4' | 'A5'
+  pictures: boolean
+}
+
+export interface ExportResult {
+  path: string
+  /** Dosyası açılamadığı için konamayan görsel sayısı */
+  missingPictures: number
 }

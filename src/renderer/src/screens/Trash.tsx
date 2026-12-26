@@ -5,12 +5,12 @@ import { kinds } from '../entries'
 import { UNTITLED_CHAPTER } from '../format'
 
 const labels = {
-  project: 'Proje', story: 'Hikaye', chapter: 'Bölüm',
-  character: 'Karakter', location: 'Mekan', wiki: 'Wiki sayfası'
+  project: 'Project', story: 'Story', chapter: 'Chapter', note: 'Note',
+  character: 'Character', location: 'Place', wiki: 'Wiki page'
 }
 const nameOf = ({ kind, title }: TrashItem) =>
   title || (kind in kinds ? kinds[kind as EntryKind].untitled : UNTITLED_CHAPTER)
-const date = new Intl.DateTimeFormat('tr', { dateStyle: 'long' })
+const date = new Intl.DateTimeFormat('en', { dateStyle: 'long' })
 
 export function Trash() {
   const { data: items, error, reload, setError } = useLoad(api.trash.list)
@@ -26,24 +26,24 @@ export function Trash() {
 
   return (
     <main className="library">
-      <h1>Çöp kutusu</h1>
+      <h1>Trash</h1>
       {error && <LoadError message={error} onRetry={reload} />}
-      {items?.length === 0 && <p className="muted">Çöp kutusu boş.</p>}
+      {items?.length === 0 && <p className="muted">Trash is empty.</p>}
       <ul className="contents">
         {items?.map((item) => (
           <li key={item.id} className="contents-row">
             <div className="contents-main">
               <span className="contents-title">{nameOf(item)}</span>
               <span className="muted">
-                {labels[item.kind]}{item.parent && `, ${item.parent}`}. {date.format(new Date(item.deletedAt))} tarihinde silindi.
+                {labels[item.kind]}{item.parent && `, ${item.parent}`}. Deleted {date.format(new Date(item.deletedAt))}.
               </span>
             </div>
             <button
               className="button"
-              aria-label={`Geri getir: ${nameOf(item)}`}
+              aria-label={`Restore: ${nameOf(item)}`}
               onClick={() => restore(item)}
             >
-              Geri getir
+              Restore
             </button>
           </li>
         ))}

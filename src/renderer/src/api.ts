@@ -8,7 +8,7 @@ declare global {
 }
 
 const listeners = new Set<() => void>()
-const READS = new Set(['list', 'get', 'mentions', 'pick'])
+const READS = new Set(['list', 'get', 'mentions', 'pick', 'query', 'run', 'reveal'])
 
 /** Veriyi değiştiren her başarılı çağrıyı duyurur ki menüler kendini tazelesin. */
 function announcing(bridge: Bridge): Bridge {

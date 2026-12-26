@@ -7,25 +7,25 @@ const contents = () => page.locator('#pane-contents')
 test('menüler açılıp kapanır ve yazıyla birlikte güncel kalır', { timeout: 55000 }, async () => {
   reportFailure()
   await launch()
-  await menu('Yeni proje')
-  await fillForm('İskeletler Şatosu', '', 'Projeyi oluştur')
-  await menu('Yeni hikaye')
-  await fillForm('Kemik Bahçesi', '', 'Hikayeyi oluştur')
-  await menu('Yeni karakter')
-  await page.getByRole('textbox', { name: 'Ad', exact: true }).fill('Itır')
+  await menu('New project')
+  await fillForm('İskeletler Şatosu', '', 'Create project')
+  await menu('New story')
+  await fillForm('Kemik Bahçesi', '', 'Create story')
+  await menu('New character')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Itır')
   await item('Itır').waitFor()
-  await menu('Yeni bölüm: Kemik Bahçesi')
-  await page.getByRole('textbox', { name: 'Bölüm adı' }).waitFor()
+  await menu('New chapter: Kemik Bahçesi')
+  await page.getByRole('textbox', { name: 'Chapter title' }).waitFor()
   await page.keyboard.type('Eşik')
   await page.keyboard.press('Enter')
   await page.keyboard.type('Kapı kendiliğinden açıldı.')
-  await item('Eşik').getByText('Taslak, 3 kelime').waitFor()
-  expect(await page.locator('.desk-foot').textContent()).toBe('3 kelime, 1 dakikadan kısa okuma')
+  await item('Eşik').getByText('Draft, 3 words').waitFor()
+  expect(await page.locator('.desk-foot').textContent()).toBe('3 words, less than a minute to read')
 
   // İki menü de açıkken biçim araçları üst çubukta, tek satırda durur.
   expect(await projects().isVisible() && await contents().isVisible()).toBe(true)
   const bar = (await page.locator('.topbar').boundingBox())!
-  const tools = (await page.getByRole('group', { name: 'Biçim' }).boundingBox())!
+  const tools = (await page.getByRole('group', { name: 'Formatting' }).boundingBox())!
   expect(bar.y).toBe(0)
   expect(bar.height).toBeLessThan(60)
   expect(tools.y + tools.height).toBeLessThanOrEqual(bar.height)
@@ -35,10 +35,10 @@ test('menüler açılıp kapanır ve yazıyla birlikte güncel kalır', { timeou
   await page.keyboard.press('Control+1')
   await projects().waitFor({ state: 'hidden' })
   await page.keyboard.type(' İçerisi soğuktu.')
-  await click('İçindekiler menüsü')
+  await click('Contents menu')
   await contents().waitFor({ state: 'hidden' })
   expect(await body().textContent()).toBe('Kapı kendiliğinden açıldı. İçerisi soğuktu.')
-  const moved = (await page.getByRole('group', { name: 'Biçim' }).boundingBox())!
+  const moved = (await page.getByRole('group', { name: 'Formatting' }).boundingBox())!
   expect(moved.x).toBe(tools.x)
   await shot('22-menuler-kapali')
 
@@ -47,11 +47,11 @@ test('menüler açılıp kapanır ve yazıyla birlikte güncel kalır', { timeou
   await launch()
   await page.locator('.volume').waitFor()
   expect(await projects().isVisible()).toBe(false)
-  await click('Projeler menüsü')
-  await menu('Yeni proje')
-  await fillForm('Şafaktan Önce', '', 'Projeyi oluştur')
-  await click('İçindekiler menüsü')
-  await contents().getByText('Henüz hikaye yok').waitFor()
+  await click('Projects menu')
+  await menu('New project')
+  await fillForm('Şafaktan Önce', '', 'Create project')
+  await click('Contents menu')
+  await contents().getByText('No stories yet').waitFor()
 
   // Yazarken doğrudan başka projeye geçmek yazıyı kaybettirmez.
   await menu('İskeletler Şatosu')
@@ -61,10 +61,10 @@ test('menüler açılıp kapanır ve yazıyla birlikte güncel kalır', { timeou
   await page.keyboard.press('Control+End')
   await page.keyboard.type(' SON SÖZ')
   await menu('Şafaktan Önce')
-  await contents().getByText('Henüz hikaye yok').waitFor()
+  await contents().getByText('No stories yet').waitFor()
   await menu('İskeletler Şatosu')
   await menu('Kemik Bahçesi')
-  await main().getByText('Taslak, 7 kelime').waitFor()
+  await main().getByText('Draft, 7 words').waitFor()
 
   // Dar pencerede aynı anda tek menü.
   await item('Eşik').click()

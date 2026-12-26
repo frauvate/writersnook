@@ -56,24 +56,24 @@ export function Outline({ project, view, onGo }: Props) {
       {loadError && <LoadError message={loadError} onRetry={() => { void stories.reload(); void entries.reload() }} />}
       {error && <p className="error" role="alert">{error}</p>}
 
-      <nav aria-label="Proje içeriği">
+      <nav aria-label="Project contents">
         <Branch
           label={sectionLabel('stories')}
           open={opened.has('stories')}
           current={section === 'stories' && !story}
-          addLabel="Yeni hikaye"
+          addLabel="New story"
           onToggle={() => toggle('stories')}
           onOpen={() => onGo({ section: 'stories' })}
           onAdd={() => setCreating(true)}
         >
-          {stories.data?.length === 0 && <p className="nav-empty">Henüz hikaye yok</p>}
+          {stories.data?.length === 0 && <p className="nav-empty">No stories yet</p>}
           {stories.data?.map((item) => (
             <Branch
               key={item.id}
               label={item.title}
               open={opened.has(item.id)}
               current={item.id === story?.id && !chapterId}
-              addLabel={`Yeni bölüm: ${item.title}`}
+              addLabel={`New chapter: ${item.title}`}
               onToggle={() => toggle(item.id)}
               onOpen={() => onGo({ section: 'stories', story: item })}
               onAdd={() => create(async () => ({
@@ -100,7 +100,7 @@ export function Outline({ project, view, onGo }: Props) {
                 section: kind, entryId: (await unwrap(api.entries.create(project.id, kind))).id
               }))}
             >
-              {items?.length === 0 && <p className="nav-empty">Henüz sayfa yok</p>}
+              {items?.length === 0 && <p className="nav-empty">No pages yet</p>}
               {items?.map((entry) => (
                 <NavItem
                   key={entry.id}
@@ -122,9 +122,9 @@ export function Outline({ project, view, onGo }: Props) {
 
       {creating && (
         <EntryForm
-          heading="Yeni hikaye"
-          submitLabel="Hikayeyi oluştur"
-          descriptionLabel="Özet"
+          heading="New story"
+          submitLabel="Create story"
+          descriptionLabel="Summary"
           onClose={() => setCreating(false)}
           onSubmit={async (input) => onGo({ section: 'stories', story: await unwrap(api.stories.create(project.id, input)) })}
         />
@@ -136,7 +136,7 @@ export function Outline({ project, view, onGo }: Props) {
 function Chapters({ story, current, onGo }: { story: Story; current: string | undefined; onGo: Props['onGo'] }) {
   const { data, error, reload } = useLive(useCallback(() => api.chapters.list(story.id), [story.id]))
   if (error) return <LoadError message={error} onRetry={reload} />
-  if (data?.length === 0) return <p className="nav-empty">Henüz bölüm yok</p>
+  if (data?.length === 0) return <p className="nav-empty">No chapters yet</p>
   return data?.map((chapter, index) => (
     <NavItem
       key={chapter.id}
@@ -167,7 +167,7 @@ function Branch({ label, open, current, addLabel, onToggle, onOpen, onAdd, child
   return (
     <div className="branch">
       <div className="branch-row">
-        <button className="icon-button" aria-expanded={open} aria-label={`${label}: altındakiler`} onClick={onToggle}>
+        <button className="icon-button" aria-expanded={open} aria-label={`${label}: show items`} onClick={onToggle}>
           <Icon name={open ? 'down' : 'right'} />
         </button>
         <NavItem current={current} onClick={onOpen}>{label}</NavItem>

@@ -22,7 +22,7 @@ const SELECT = `
   LEFT JOIN entries p ON p.id = e.parent_id AND p.deleted_at IS NULL
   WHERE e.deleted_at IS NULL`
 
-const MISSING = 'Kayıt bulunamadı.'
+const MISSING = 'Page not found.'
 
 function toSummary({ imageCrop, ...row }: Record<string, unknown>): EntrySummary {
   return {
@@ -66,7 +66,7 @@ export function entryStore(db: DatabaseSync): Stores['entries'] {
     save(id, draft) {
       const fields = [draft?.title, draft?.tagline, draft?.category]
       if (fields.some((field) => typeof field !== 'string') || draft.content?.type !== 'doc') {
-        throw new Error('Kayıt içeriği geçersiz, kaydedilmedi.')
+        throw new Error('The page content is invalid and was not saved.')
       }
       const { projectId } = summary(id)
       const update = db.prepare(
@@ -124,7 +124,7 @@ export function entryStore(db: DatabaseSync): Stores['entries'] {
       if (parentId !== null) {
         const parent = summary(parentId)
         if (parent.projectId !== entry.projectId || parent.kind !== entry.kind) {
-          throw new Error('Bu kayıt üst sayfa olarak seçilemez.')
+          throw new Error('This page cannot be used as a parent.')
         }
         // Silinmiş kayıtlar da izlenir: geri getirildiklerinde döngü oluşmamalı.
         const loop = db
@@ -134,7 +134,7 @@ export function entryStore(db: DatabaseSync): Stores['entries'] {
              ) SELECT 1 FROM up WHERE id = ?`
           )
           .get(parentId, id)
-        if (loop) throw new Error('Bir kayıt kendi altındaki bir kaydın içine taşınamaz.')
+        if (loop) throw new Error('A page cannot be moved inside one of its own subpages.')
       }
       db.prepare('UPDATE entries SET parent_id = ?, updated_at = ? WHERE id = ?')
         .run(parentId, new Date().toISOString(), id)
@@ -144,7 +144,7 @@ export function entryStore(db: DatabaseSync): Stores['entries'] {
     setStories(id, storyIds) {
       const { projectId } = summary(id)
       const valid = db.prepare('SELECT 1 FROM stories WHERE id = ? AND project_id = ? AND deleted_at IS NULL')
-      if (storyIds.some((storyId) => !valid.get(storyId, projectId))) throw new Error('Hikaye bulunamadı.')
+      if (storyIds.some((storyId) => !valid.get(storyId, projectId))) throw new Error('Story not found.')
       transaction(db, () => {
         // Çöp kutusundaki hikayelerin bağları korunur.
         db.prepare(
