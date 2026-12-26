@@ -1,0 +1,55 @@
+import { existsSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { migrations as allMigrations } from './migrations'
+
+function schemaVersion(db: DatabaseSync): number {
+  const row = db.prepare('PRAGMA user_version').get() as { user_version: number }
+  return row.user_version
+}
+
+export function transaction(db: DatabaseSync, work: () => void): void {
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    work()
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+function backup(db: DatabaseSync, file: string, version: number): void {
+  const dir = join(dirname(file), 'backups')
+  mkdirSync(dir, { recursive: true })
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  db.prepare('VACUUM INTO ?').run(join(dir, `v${version}-${stamp}.db`))
+}
+
+/** Veritabanını açar ve günceller. Sorun varsa hata fırlatır, dosyayı asla sıfırlamaz. */
+export function openDatabase(file: string, migrations: string[] = allMigrations): DatabaseSync {
+  const existed = existsSync(file)
+  mkdirSync(dirname(file), { recursive: true })
+  const db = new DatabaseSync(file)
+  try {
+    const version = schemaVersion(db)
+    if (version > migrations.length) {
+      throw new Error('Bu veritabanı uygulamanın daha yeni bir sürümüyle oluşturulmuş.')
+    }
+    db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;')
+
+    if (existed && version > 0 && version < migrations.length) backup(db, file, version)
+
+    for (const [index, sql] of migrations.entries()) {
+      if (index < version) continue
+      transaction(db, () => {
+        db.exec(sql)
+        db.exec(`PRAGMA user_version = ${index + 1}`)
+      })
+    }
+    return db
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}

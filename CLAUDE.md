@@ -1,0 +1,44 @@
+# WritersNook
+
+Tek kullanıcılı, lokal çalışan masaüstü yazar yardımcısı. Kullanıcıyla Türkçe konuş. Arayüz metinleri Türkçe, kod ve tanımlayıcılar İngilizce.
+
+Kapsam, veri modeli ve fazlar `PLAN.md` içinde. İşe başlamadan oku, biten maddeleri işaretle, sonraki fazın işlerini kendiliğinden ekleme.
+
+## Durum
+
+Electron + React + TypeScript (electron-vite), `node:sqlite`, TipTap.
+
+Komutlar: `npm run dev`, `npm run typecheck`, `npm test`, `npm run test:e2e` (derler, gerçek pencereyi açar, `SCREENSHOT_DIR` verilirse ekran görüntüsü alır). Değişiklikten sonra son üçünü çalıştır.
+
+- Yeni bir IPC çağrısı: `src/shared/api.ts` içindeki `Stores` tipine ve `methods` listesine, sonra `src/main/db/` içine eklenir. Yeni bir store ayrıca `src/main/index.ts` içinde kaydedilir. Main `Result` döndürür, renderer `unwrap` ile açar.
+- Yapı: Proje → Hikaye → Bölüm. Karakter, mekan ve wiki projeye aittir, hikayeler arasında paylaşılır.
+- Karakter, mekan ve wiki tek yapıdır (`entries`, `kind`). Arayüz farkları `src/renderer/src/entries.ts` içinde, tür başına ayrı ekran yazma.
+- `design/`: salt okunur referans. Yerleşim fikirlerini al, **renkleri ve fontları alma**.
+
+## Kurallar
+
+**Kullanıcının yazıları her şeyden önemli**
+- Okuma hatasını asla boş veri gibi ele alma. Hatayı göster ve üzerine yazma.
+- Otomatik kayıt `src/renderer/src/editor/autosave.ts` içinde. Açık editörden çıkaran her yol önce `flushActive()` bekler, hata varsa çıkmaz. Uygulama kapanışı da aynı yolu kullanır.
+- TipTap tanımadığı içeriği sessizce atar. İçeriği editöre vermeden önce `contentProblem()` ile kontrol et. Kayıtlı bölümlerde kullanılan bir uzantıyı kaldırma.
+- Şema değişikliği `src/main/db/migrations.ts` sonuna yeni öğe ekleyerek yapılır, eskiler değiştirilmez. Yedek otomatik alınır.
+- Silme onay ister ve satırı silmek yerine `deleted_at` yazar.
+- Testlerde ve denemelerde gerçek kullanıcı veritabanını kullanma, geçici bir dosya aç (`WRITERSNOOK_DATA_DIR`).
+
+**Lokal ve çevrimdışı**
+- Çalışma anında ağ isteği yok: CDN, uzak font, uzak görsel, telemetri kullanma. Fontları ve ikonları uygulamayla paketle. Chromium yazım denetimi sözlük indirdiği için kapalı, açma.
+- Görseller `images` klasörüne rastgele adla kopyalanır, veritabanında yalnızca dosya adı durur ve `nook-image:` şemasıyla gösterilir. Dosyalar silinmez, eski yedekler onlara ihtiyaç duyabilir.
+
+**Electron**
+- `contextIsolation` açık, `nodeIntegration` kapalı.
+- Veritabanı ve dosya erişimi yalnızca main process'te. Renderer, preload üzerinden dar ve tipli bir API kullanır.
+
+**Veri**
+- Bağlantılar kimlik (id) ile kurulur, isimle değil. İsim değişince bağlantı bozulmamalı.
+- Bölüm içeriğinin asıl kaynağı TipTap JSON'dur. Düz metin, kelime sayısı ve bahsetmeler ondan türetilir.
+- Türkçe harflere dikkat: küçük harfe çevirirken `toLocaleLowerCase('tr')`, sıralarken `localeCompare(x, 'tr')` kullan. SQLite'ın kendi büyük/küçük harf dönüşümü `I/ı` ve `İ/i` için yeterli değil.
+
+**Tasarım**
+- Arayüze dokunmadan önce `DESIGN.md` dosyasını oku ve uy. Değerler `src/renderer/src/styles/tokens.css` içinde, bileşenlere sabit renk veya font yazma.
+- Kural değişirse `DESIGN.md` aynı değişiklikte güncellenir.
+- Değişiklikten sonra ekran görüntülerine bak.
