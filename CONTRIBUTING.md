@@ -31,6 +31,10 @@ $env:WRITERSNOOK_DATA_DIR = "$env:TEMP\nook-test"; npm run dev
 WRITERSNOOK_DATA_DIR=/tmp/nook-test npm run dev
 ```
 
+The app then asks where to keep its library, as it does on a first start.
+
+To build the Windows installer, run `npm run dist`. To run the window tests against the built app, set `WRITERSNOOK_EXE` to `dist/win-unpacked/WritersNook.exe`.
+
 ## Finding your way around
 
 | Path | Contents |

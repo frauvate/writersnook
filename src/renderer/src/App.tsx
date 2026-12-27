@@ -14,6 +14,7 @@ import type { Place, View } from './nav'
 import { Backups } from './screens/Backups'
 import { Library } from './screens/Library'
 import { ProjectView } from './screens/ProjectView'
+import { Storage } from './screens/Storage'
 import { Trash } from './screens/Trash'
 
 const paneButtons = [
@@ -41,7 +42,6 @@ export function App() {
   const [revision, setRevision] = useState(0)
   const inProject = place.at === 'project'
 
-  useEffect(() => api.onBeforeClose(flushActive), [])
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (!event.ctrlKey || event.altKey) return
@@ -136,6 +136,7 @@ export function App() {
           {place.at === 'library' && <Library onOpen={(project) => go({ at: 'project', project, view: { section: 'stories' } })} />}
           {place.at === 'trash' && <Trash />}
           {place.at === 'backups' && <Backups />}
+          {place.at === 'storage' && <Storage />}
           {place.at === 'project' && <ProjectView key={revision} project={place.project} view={place.view} onGo={goInside} />}
         </TopbarSlot>
       </div>

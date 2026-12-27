@@ -1,13 +1,9 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
-import { mkdirSync } from 'node:fs'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol } from 'electron'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { DatabaseSync } from 'node:sqlite'
 import { IMAGE_SCHEME, methods, type Result, type Stores } from '../shared/api'
 import { backupContents, listBackups, restoreProject, safetyBackup } from './db/backups'
 import { chapterStore } from './db/chapters'
-import { dailyBackup } from './db/daily-backup'
-import { openDatabase } from './db/database'
 import { entryStore } from './db/entries'
 import { graphStore } from './db/graph'
 import { noteStore } from './db/notes'
@@ -20,31 +16,35 @@ import { trashStore } from './db/trash'
 import { versionStore } from './db/versions'
 import { exportStore } from './export'
 import { imageStore, isImageName } from './images'
+import { createStorage, type Library } from './storage/storage'
 
 const isDev = !app.isPackaged
 const devUrl = isDev ? process.env['ELECTRON_RENDERER_URL'] : undefined
 
 // Geliştirme ve testler gerçek yazıların durduğu klasöre dokunmaz.
-app.setPath(
-  'userData',
-  (isDev && process.env['WRITERSNOOK_DATA_DIR']) ||
-    join(app.getPath('appData'), isDev ? 'WritersNook-dev' : 'WritersNook')
-)
+const userData = process.env['WRITERSNOOK_DATA_DIR'] || join(app.getPath('appData'), isDev ? 'WritersNook-dev' : 'WritersNook')
+app.setPath('userData', userData)
+// Kurulumdaki kısayolla aynı kimlik, görev çubuğunda tek simge olsun.
+app.setAppUserModelId('com.writersnook.app')
 
 protocol.registerSchemesAsPrivileged([
   { scheme: IMAGE_SCHEME, privileges: { standard: true, secure: true } }
 ])
 
-let db: DatabaseSync | undefined
 let mainWindow: BrowserWindow | undefined
 
-function registerStores(stores: Stores): void {
-  for (const [name, store] of Object.entries(stores)) {
-    for (const method of methods[name as keyof Stores]) {
+type Handlers = Record<string, Record<string, (...args: unknown[]) => unknown>>
+
+/** Klasör değişince kitaplık da değişir, bu yüzden store her çağrıda yeniden bulunur. */
+function registerStores(current: () => Partial<Stores>): void {
+  for (const [name, names] of Object.entries(methods)) {
+    for (const method of names) {
       const channel = `${name}:${method}`
       ipcMain.handle(channel, async (_event, ...args): Promise<Result<unknown>> => {
         try {
-          return { ok: true, value: await store[method](...args) }
+          const store = (current() as Handlers)[name]
+          if (!store) throw new Error('Your writing is not open.')
+          return { ok: true, value: await store[method]!(...args) }
         } catch (error) {
           console.error(channel, error)
           return { ok: false, error: message(error) }
@@ -105,6 +105,8 @@ function createWindow(): void {
     minHeight: 600,
     show: false,
     backgroundColor: '#000000',
+    // Kurulan uygulamada simge exe dosyasının içindedir.
+    ...(isDev && { icon: join(app.getAppPath(), 'build/icon.ico') }),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -137,14 +139,29 @@ async function openPrintPage(): Promise<BrowserWindow> {
   return window
 }
 
-let backupWarned = false
-function backupDaily(database: DatabaseSync, file: string): void {
-  try {
-    dailyBackup(database, file)
-  } catch (error) {
-    console.error('daily backup', error)
-    if (!backupWarned) dialog.showErrorBox('Daily backup failed', `Your writing is saved. Only the backup copy could not be created.\n\n${message(error)}`)
-    backupWarned = true
+function libraryStores({ db, file, images, backupDirs }: Library): Omit<Stores, 'storage' | 'window'> {
+  return {
+    projects: projectStore(db),
+    stories: storyStore(db),
+    chapters: chapterStore(db),
+    versions: versionStore(db),
+    entries: entryStore(db),
+    relations: relationStore(db),
+    notes: noteStore(db),
+    search: searchStore(db),
+    replace: replaceStore(db, () => safetyBackup(db, backupDirs()[0]!, 'replace')),
+    backups: {
+      list: () => listBackups(backupDirs()),
+      inspect: (name) => backupContents(db, backupDirs(), name),
+      restore(name, projectId) {
+        restoreProject(db, file, backupDirs(), name, projectId)
+        return null
+      }
+    },
+    exporter: exportStore(db, images, openPrintPage),
+    graph: graphStore(db),
+    images: imageStore(images),
+    trash: trashStore(db)
   }
 }
 
@@ -158,71 +175,49 @@ if (!app.requestSingleInstanceLock()) {
     window?.focus()
   })
 
-  void app.whenReady().then(() => {
-    const file = join(app.getPath('userData'), 'writersnook.db')
-    try {
-      db = openDatabase(file)
-    } catch (error) {
-      dialog.showErrorBox(
-        'The database could not be opened',
-        `Your writing was not touched.\n\nFile: ${file}\n\n${message(error)}`
-      )
-      app.exit(1)
-      return
+  let stores: Partial<Stores> = {}
+  let backupWarned = false
+  const storage = createStorage({
+    userData,
+    // Kaynak koddan çalıştırırken yazılanlar kurulan uygulamaya alınabilsin.
+    earlierUserData: isDev ? null : `${userData}-dev`,
+    appFolder: isDev ? null : dirname(app.getPath('exe')),
+    onOpen: (library) => (stores = libraryStores(library)),
+    onReload: () => mainWindow?.webContents.reload(),
+    onBackupError(error) {
+      console.error('daily backup', error)
+      if (!backupWarned) dialog.showErrorBox('Daily backup failed', `Your writing is saved. Only the backup copy could not be created.\n\n${message(error)}`)
+      backupWarned = true
     }
+  })
 
-    const images = join(app.getPath('userData'), 'images')
+  void app.whenReady().then(() => {
     // nook-image://local/<dosya adı>. Yalnızca kendi ürettiğimiz adlar kabul edilir.
     protocol.handle(IMAGE_SCHEME, (request) => {
       const name = new URL(request.url).pathname.slice(1)
-      if (!isImageName(name)) return new Response(null, { status: 404 })
+      const images = storage.library()?.images
+      if (!images || !isImageName(name)) return new Response(null, { status: 404 })
       return net.fetch(pathToFileURL(join(images, name)).href).catch(() => new Response(null, { status: 404 }))
     })
 
-    const database = db
-    registerStores({
-      projects: projectStore(db),
-      stories: storyStore(db),
-      chapters: chapterStore(db),
-      versions: versionStore(db),
-      entries: entryStore(db),
-      relations: relationStore(db),
-      notes: noteStore(db),
-      search: searchStore(db),
-      replace: replaceStore(db, () => safetyBackup(database, file, 'replace')),
-      backups: {
-        list: () => listBackups(file),
-        inspect: (name) => backupContents(database, file, name),
-        restore(name, projectId) {
-          restoreProject(database, file, name, projectId)
-          return null
-        },
-        reveal() {
-          const dir = join(dirname(file), 'backups')
-          mkdirSync(dir, { recursive: true })
-          void shell.openPath(dir)
-          return null
-        }
-      },
-      exporter: exportStore(db, images, openPrintPage),
-      graph: graphStore(db),
-      images: imageStore(images),
-      trash: trashStore(db),
+    const always: Partial<Stores> = {
+      storage: storage.store,
       window: {
         setFullScreen(on) {
           mainWindow?.setFullScreen(on === true)
           return null
         }
       }
-    })
-    backupDaily(db, file)
+    }
+    registerStores(() => ({ ...stores, ...always }))
+    storage.open()
     // Uygulama günlerce açık kalabilir.
-    setInterval(() => db && backupDaily(db, file), 60 * 60 * 1000)
+    setInterval(() => void storage.backUp(), 60 * 60 * 1000)
 
     if (!isDev) Menu.setApplicationMenu(null)
     createWindow()
   })
 
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => db?.close())
+  app.on('will-quit', () => storage.close())
 }

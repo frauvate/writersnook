@@ -10,6 +10,7 @@ import { NavItem } from './NavItem'
 /** En soldaki menü: kitaplık, projeler ve çöp kutusu */
 export function ProjectsPane({ place, onGo }: { place: Place; onGo: (place: Place) => void }) {
   const { data: projects, error, reload } = useLive(api.projects.list)
+  const { data: storage } = useLive(api.storage.status)
   const [creating, setCreating] = useState(false)
   const open = (project: Project) => onGo({ at: 'project', project, view: { section: 'stories' } })
 
@@ -35,6 +36,10 @@ export function ProjectsPane({ place, onGo }: { place: Place; onGo: (place: Plac
         ))}
       </nav>
       <NavItem className="pane-foot" current={place.at === 'backups'} onClick={() => onGo({ at: 'backups' })}>Backups</NavItem>
+      <NavItem className="nav-leaf" current={place.at === 'storage'} onClick={() => onGo({ at: 'storage' })}>
+        Storage
+        {storage?.backupsMissing && <span className="nav-note">Backup disk not found</span>}
+      </NavItem>
       <NavItem current={place.at === 'trash'} onClick={() => onGo({ at: 'trash' })}>Trash</NavItem>
 
       {creating && (

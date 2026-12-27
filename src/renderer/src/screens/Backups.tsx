@@ -4,7 +4,7 @@ import { api, errorMessage, unwrap, useLoad } from '../api'
 import { Dialog } from '../components/Dialog'
 import { LoadError } from '../components/LoadError'
 import { renameOffer } from '../editor/rename-offer'
-import { plural, words } from '../format'
+import { dateOf, plural, words } from '../format'
 
 const labels: Record<Backup['kind'], string> = {
   daily: 'Daily backup',
@@ -12,9 +12,6 @@ const labels: Record<Backup['kind'], string> = {
   replace: 'Before replacing text',
   restore: 'Before restoring a project'
 }
-const day = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
-const moment = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeStyle: 'short', hourCycle: 'h23' })
-const dateOf = ({ date }: Backup) => (date.length === 10 ? day : moment).format(new Date(date))
 const sizeOf = ({ size }: Backup) => `${(size / 1024 / 1024).toLocaleString('en', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} MB`
 
 /** Bu ekrandayken açık editör yoktur; bekleyen yazılar gelirken kaydedilmiştir. */
@@ -31,7 +28,7 @@ export function Backups() {
           The app copies your writing once a day and before anything risky. You can bring back one project at a time.
           Images are not in these copies, but the app never deletes them, so they come back too.
         </p>
-        <button className="link" onClick={() => void api.backups.reveal()}>Show in folder</button>
+        <button className="link" onClick={() => void api.storage.reveal('backups')}>Show in folder</button>
       </div>
       {restored && (
         <p role="status" className="backup-intro">

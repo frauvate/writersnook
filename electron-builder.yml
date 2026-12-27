@@ -1,0 +1,35 @@
+appId: com.writersnook.app
+productName: WritersNook
+copyright: PolyForm Noncommercial License 1.0.0
+directories:
+  output: dist
+  buildResources: build
+# Bütün kitaplıklar out/ içinde derlenmiş durumda, node_modules gerekmez.
+files:
+  - out/**
+  - '!out/THIRD-PARTY-LICENSES.txt'
+  - package.json
+# Lisanslar uygulamanın yanında okunabilir dursun. Adları installer.nsh içinde de geçer.
+extraFiles:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: out/THIRD-PARTY-LICENSES.txt
+    to: THIRD-PARTY-LICENSES.txt
+electronLanguages:
+  - en-US
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  # README'deki indirme bağlantısı bu ada bakar.
+  artifactName: WritersNook-Setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  installerLanguages:
+    - en_US
+publish: null

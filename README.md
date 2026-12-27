@@ -69,36 +69,47 @@ The [guide](docs/guide.md) covers all of it, shortcuts included.
 
 ## Getting started
 
-There is no installer yet, so for now you run WritersNook from its source code. It takes a few commands.
+### Windows
 
-**You need** [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org) 22.12 or later.
+**[Download WritersNook for Windows](https://github.com/frauvate/writersnook/releases/latest/download/WritersNook-Setup.exe)** (64-bit, about 110 MB)
+
+Open the file and choose where to install the app. The first time it starts, it asks where to keep your writing.
+
+The installer is not signed, so Windows may say the publisher is unknown. If it does, choose **More info**, then **Run anyway**. To update, install the new version over the old one. Your writing is not touched.
+
+### macOS
+
+There is no ready-made app yet, so you run it from the source code. With [Homebrew](https://brew.sh) installed, open Terminal and run:
+
+```bash
+brew install git node
+git clone https://github.com/frauvate/writersnook.git
+cd writersnook
+npm install
+npm start
+```
+
+### Linux
+
+You need Git and [Node.js](https://nodejs.org/en/download) 22.12 or later. The version in your distribution may be older, so check with `node --version`. Then:
 
 ```bash
 git clone https://github.com/frauvate/writersnook.git
 cd writersnook
 npm install
-npm run dev
+npm start
 ```
 
-The first `npm install` also downloads Electron, which is over 100 MB. After that, `npm run dev` is all you need to open the app.
-
-**To update,** close the app and run this in the same folder:
-
-```bash
-git pull
-npm install
-```
+On both, `npm install` also downloads Electron, which is over 100 MB. After that, `npm start` in the same folder opens the app. To update, close it and run `git pull` and `npm install` there.
 
 > [!NOTE]
 > WritersNook is developed and tested on Windows. It may well run on macOS and Linux, but nobody has checked yet. If you try it, [tell us how it went](https://github.com/frauvate/writersnook/issues).
 
 ## Your words are yours
 
-Your writing lives in a single file on your computer, and the app never sends it anywhere. That also means nobody else has a copy, so back it up somewhere safe now and then. The guide explains [where it is and how to restore a backup](docs/guide.md#your-data).
+Your writing lives in a folder you choose, on any disk in your computer, and the app never sends it anywhere. That also means nobody else has a copy. If you have a second disk, let the app keep its backups there. The guide explains [where it is and how to restore a backup](docs/guide.md#your-data).
 
 ## What's next
-
-- [ ] Windows installer
 
 Missing something? [Open an issue](https://github.com/frauvate/writersnook/issues/new/choose) and tell us about it.
 
@@ -119,5 +130,7 @@ First pull request ever? This is a fine place for it. Ask if you get stuck.
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE). In short: use it, change it and share it freely for personal and other noncommercial purposes. Commercial use of the app or its code is not allowed.
+
+The packages it is built on keep their own licenses, listed in `THIRD-PARTY-LICENSES.txt` in the installed app's folder.
 
 This is about the software. The stories you write with it belong to you alone.

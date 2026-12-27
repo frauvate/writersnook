@@ -255,6 +255,38 @@ export interface Backup {
   size: number
 }
 
+export interface LatestBackup {
+  date: string
+  projects: string[]
+}
+
+export interface StorageStatus {
+  /** new: ilk açılış, missing: yazıların klasörü yerinde değil, broken: açılamıyor */
+  state: 'ready' | 'new' | 'missing' | 'broken'
+  error: string | null
+  /** Yazıların klasörü; ilk açılışta önerilen yer, bilinmiyorsa null */
+  data: string | null
+  /** Ayrı yedek klasörü. null ise yazıların yanında. */
+  backups: string | null
+  /** Ayrı yedek klasörüne şu an ulaşılamıyor */
+  backupsMissing: boolean
+  /** Kaynak koddan çalıştırırken yazılmış kitaplıktaki projeler */
+  earlier: string[] | null
+  latest: LatestBackup | null
+}
+
+/** Kullanıcının seçtiği klasör, kullanılmadan önce */
+export interface FolderChoice {
+  path: string
+  /** Klasörde zaten kitaplık varsa projeleri */
+  projects: string[] | null
+  synced: boolean
+  /** Klasördeki en yeni yedek */
+  latest: LatestBackup | null
+}
+
+export type StartFrom = 'existing' | 'empty' | 'earlier' | 'backup'
+
 interface ProjectSize {
   stories: number
   chapters: number

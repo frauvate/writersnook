@@ -96,8 +96,8 @@ test('günlük yedek günde bir alınır, eskiler temizlenir, diğer dosyalara d
   mkdirSync(backups)
   writeFileSync(join(backups, 'v1-onemli.db'), 'x')
   writeFileSync(join(backups, 'gunluk-2026-01-03.db.tmp'), 'yarım')
-  for (let day = 1; day <= 5; day++) dailyBackup(db, file, new Date(2026, 0, day), 3)
-  dailyBackup(db, file, new Date(2026, 0, 5, 23), 3)
+  for (let day = 1; day <= 5; day++) dailyBackup(db, backups, new Date(2026, 0, day), 3)
+  dailyBackup(db, backups, new Date(2026, 0, 5, 23), 3)
   expect(readdirSync(backups).sort()).toEqual([
     'gunluk-2026-01-03.db', 'gunluk-2026-01-04.db', 'gunluk-2026-01-05.db', 'v1-onemli.db'
   ])

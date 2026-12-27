@@ -19,6 +19,7 @@ import type { DocNode } from '../../src/shared/types'
 
 let dir: string
 let file: string
+let dirs: string[]
 let db: DatabaseSync
 const titles = () => projectStore(db).list().map((project) => project.title)
 const add = (title: string) => projectStore(db).create({ title, description: '' })
@@ -26,6 +27,7 @@ const add = (title: string) => projectStore(db).create({ title, description: '' 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'writersnook-'))
   file = join(dir, 'test.db')
+  dirs = [join(dir, 'backups')]
   db = openDatabase(file)
 })
 afterEach(() => {
@@ -76,8 +78,8 @@ test('yalnızca seçilen proje döner, öbürü ve sonradan açılanlar durur', 
   const a = world('Şato')
   const b = world('Deniz')
   const savedA = dump(a.project.id)
-  dailyBackup(db, file)
-  const daily = listBackups(file)[0]!.name
+  dailyBackup(db, dirs[0]!)
+  const daily = listBackups(dirs)[0]!.name
 
   // Sonradan: metin, ad, ilişki, not, üst sayfa değişir; yeni bölüm, hikaye, karakter ve proje eklenir.
   const change = ({ project, story, itir, room, relation, chapter, note }: typeof a) => {
@@ -103,11 +105,11 @@ test('yalnızca seçilen proje döner, öbürü ve sonradan açılanlar durur', 
   const laterB = dump(b.project.id)
   add('Sonradan açılan')
 
-  expect(backupContents(db, file, daily)).toMatchObject([
+  expect(backupContents(db, dirs, daily)).toMatchObject([
     { id: a.project.id, title: 'Şato', stories: 1, chapters: 1, words: 3, now: { stories: 2, chapters: 3, words: 5 } },
     { title: 'Deniz' }
   ])
-  restoreProject(db, file, daily, a.project.id)
+  restoreProject(db, file, dirs, daily, a.project.id)
   expect(dump(a.project.id)).toEqual(savedA)
   expect(relationStore(db).list(a.itir.id).map((item) => item.label)).toEqual(['evi'])
   expect(entryStore(db).mentions(a.itir.id).chapters.map((item) => item.title)).toEqual(['Bir'])
@@ -125,8 +127,8 @@ test('yalnızca seçilen proje döner, öbürü ve sonradan açılanlar durur', 
   expect(chapterStore(db).list(added.second.id)).toHaveLength(1)
 
   // Vazgeçince geri dönmeden önceki hal aynen gelir.
-  const before = listBackups(file).find((backup) => backup.kind === 'restore')!
-  restoreProject(db, file, before.name, a.project.id)
+  const before = listBackups(dirs).find((backup) => backup.kind === 'restore')!
+  restoreProject(db, file, dirs, before.name, a.project.id)
   expect(dump(a.project.id)).toEqual(laterA)
   expect(dump(b.project.id)).toEqual(laterB)
   expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
@@ -136,11 +138,11 @@ test('yalnızca seçilen proje döner, öbürü ve sonradan açılanlar durur', 
 test('silinmiş proje geri gelir', () => {
   const { project } = world('Şato')
   add('Öteki')
-  dailyBackup(db, file)
+  dailyBackup(db, dirs[0]!)
   projectStore(db).remove(project.id)
-  const [daily] = listBackups(file)
-  expect(backupContents(db, file, daily!.name)[0]).toMatchObject({ title: 'Şato', now: null })
-  restoreProject(db, file, daily!.name, project.id)
+  const [daily] = listBackups(dirs)
+  expect(backupContents(db, dirs, daily!.name)[0]).toMatchObject({ title: 'Şato', now: null })
+  restoreProject(db, file, dirs, daily!.name, project.id)
   expect(titles()).toEqual(['Şato', 'Öteki'])
 })
 
@@ -153,10 +155,10 @@ test('bozuk, yeni sürümden veya tanınmayan yedek hiçbir şeyi değiştirmez'
   openDatabase(join(backups, 'gunluk-2026-01-03.db'), [...migrations, 'CREATE TABLE future (id TEXT) STRICT;']).close()
   openDatabase(join(backups, 'gunluk-2026-01-04.db')).close()
   writeFileSync(join(backups, 'baska.db'), '')
-  expect(listBackups(file)).toHaveLength(4)
-  const restore = (name: string) => () => restoreProject(db, file, name, id)
+  expect(listBackups(dirs)).toHaveLength(4)
+  const restore = (name: string) => () => restoreProject(db, file, dirs, name, id)
   for (const day of ['01', '02', '03']) expect(restore(`gunluk-2026-01-${day}.db`)).toThrow('cannot be used')
-  expect(() => backupContents(db, file, 'gunluk-2026-01-01.db')).toThrow('cannot be used')
+  expect(() => backupContents(db, dirs, 'gunluk-2026-01-01.db')).toThrow('cannot be used')
   for (const name of ['../test.db', 'baska.db', 'gunluk-2026-02-01.db']) expect(restore(name)).toThrow('no longer exists')
   // Proje bu yedekte yok; hatadan sonra yedek yeniden bağlanabilmeli.
   for (let i = 0; i < 2; i++) expect(restore('gunluk-2026-01-04.db')).toThrow('not in the backup')
@@ -172,15 +174,15 @@ test('eski şemalı yedekten de dönülür, yedeğin kendisi değişmez', () => 
   old.prepare("INSERT INTO projects (id, title, created_at, updated_at) VALUES ('a', 'Kadim', '1', '1')").run()
   old.close()
   const bytes = readFileSync(join(backups, name))
-  expect(listBackups(file)).toMatchObject([{ kind: 'update', date: '2026-01-01T10:20:30.400Z' }])
-  expect(backupContents(db, file, name)).toEqual([{ id: 'a', title: 'Kadim', stories: 0, chapters: 0, words: 0, now: null }])
-  restoreProject(db, file, name, 'a')
+  expect(listBackups(dirs)).toMatchObject([{ kind: 'update', date: '2026-01-01T10:20:30.400Z' }])
+  expect(backupContents(db, dirs, name)).toEqual([{ id: 'a', title: 'Kadim', stories: 0, chapters: 0, words: 0, now: null }])
+  restoreProject(db, file, dirs, name, 'a')
   expect(titles()).toEqual(['Kadim', 'Şimdiki'])
   expect(readFileSync(join(backups, name))).toEqual(bytes)
 })
 
 test('değiştirmeden önceki yedeklerin yalnızca son beşi kalır', () => {
-  for (let day = 1; day <= 7; day++) safetyBackup(db, file, 'replace', new Date(2026, 0, day))
-  safetyBackup(db, file, 'restore', new Date(2025, 0, 1))
-  expect(listBackups(file).map((backup) => backup.kind)).toEqual([...Array(5).fill('replace'), 'restore'])
+  for (let day = 1; day <= 7; day++) safetyBackup(db, dirs[0]!, 'replace', new Date(2026, 0, day))
+  safetyBackup(db, dirs[0]!, 'restore', new Date(2025, 0, 1))
+  expect(listBackups(dirs).map((backup) => backup.kind)).toEqual([...Array(5).fill('replace'), 'restore'])
 })

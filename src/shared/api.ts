@@ -1,7 +1,8 @@
 import type {
   Backup, BackupProject, Chapter, ChapterDraft, ChapterStatus, ChapterSummary, Entry, EntryDraft, EntryInput, EntryKind,
   EntrySummary, ExportInput, ExportResult, GraphData, Mentions, Note, NoteTarget, Picture, Project, Relation,
-  RelationInput, ReplaceChoice, ReplaceInput, ReplacePreview, ReplaceResult, SearchResult, Story, TrashItem, TrashKind, Version, VersionSummary
+  FolderChoice, RelationInput, ReplaceChoice, ReplaceInput, ReplacePreview, ReplaceResult, SearchResult, StartFrom,
+  StorageStatus, Story, TrashItem, TrashKind, Version, VersionSummary
 } from './types'
 
 /** Main process'teki veri işlemleri. Arayüz bunların Promise'li halini görür (Api). */
@@ -78,8 +79,20 @@ export interface Stores {
     inspect(name: string): BackupProject[]
     /** Tek bir projeyi yedekteki haline döndürür. Önce yedek alınır. */
     restore(name: string, projectId: string): null
-    /** Yedek klasörünü gösterir. */
-    reveal(): null
+  }
+  /** Yazıların ve yedeklerin yeri. Kitaplık açılamamışken de çalışan tek store budur. */
+  storage: {
+    status(): StorageStatus
+    /** Klasör seçtirir ve denetler, henüz kullanmaz. Vazgeçilirse null döner. */
+    pick(what: 'data' | 'backups'): Promise<FolderChoice | null>
+    /** Kitaplığı açar veya kurar, sonra pencereyi yeniden yükler. Yollar `pick` ile seçilmiş olmalı. */
+    start(input: { data: string; backups: string | null; from: StartFrom }): Promise<null>
+    /** Yazıları yeni klasöre kopyalar ve oradan sürdürür. Klasörde kitaplık varsa onu açar. Eskisi yerinde kalır. */
+    move(path: string): Promise<null>
+    setBackups(path: string | null): Promise<null>
+    /** Disk yeniden takıldıysa kitaplığı açar. */
+    retry(): null
+    reveal(what: 'data' | 'backups'): null
   }
   exporter: {
     /** Yer sordurur ve dosyayı yazar. Vazgeçilirse null döner. */
@@ -115,7 +128,8 @@ export const methods = {
   notes: ['list', 'create', 'save', 'remove', 'restore'],
   search: ['query'],
   replace: ['preview', 'apply', 'undo'],
-  backups: ['list', 'inspect', 'restore', 'reveal'],
+  backups: ['list', 'inspect', 'restore'],
+  storage: ['status', 'pick', 'start', 'move', 'setBackups', 'retry', 'reveal'],
   exporter: ['run', 'reveal'],
   graph: ['get'],
   images: ['pick'],

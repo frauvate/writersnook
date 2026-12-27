@@ -15,8 +15,6 @@ const NAMES: [Backup['kind'], RegExp][] = [
 ]
 const KEEP_REPLACE = 5
 
-const folderOf = (file: string) => join(dirname(file), 'backups')
-
 /** Yalnızca uygulamanın kendi verdiği adlar tanınır. */
 function describe(name: string): Pick<Backup, 'kind' | 'date'> | null {
   for (const [kind, pattern] of NAMES) {
@@ -25,6 +23,8 @@ function describe(name: string): Pick<Backup, 'kind' | 'date'> | null {
   }
   return null
 }
+
+export const isBackup = (name: string): boolean => describe(name) !== null
 
 /** Yarım kalan bir kopya tam yedek sanılmasın diye önce geçici ada yazılır. */
 export function copyDatabase(db: DatabaseSync, target: string): void {
@@ -36,20 +36,21 @@ export function copyDatabase(db: DatabaseSync, target: string): void {
 }
 
 /** Geri dönmeden önceki kopyalar hiç silinmez, değiştirmeden öncekilerin en yenileri kalır. */
-export function safetyBackup(db: DatabaseSync, file: string, reason: 'replace' | 'restore', now = new Date()): void {
-  const dir = folderOf(file)
+export function safetyBackup(db: DatabaseSync, dir: string, reason: 'replace' | 'restore', now = new Date()): void {
   copyDatabase(db, join(dir, `before-${reason}-${now.toISOString().replace(/[:.]/g, '-')}.db`))
   if (reason !== 'replace') return
   const old = readdirSync(dir).filter((name) => describe(name)?.kind === 'replace').sort().slice(0, -KEEP_REPLACE)
   for (const name of old) rmSync(join(dir, name))
 }
 
-/** Yeniden eskiye */
-export function listBackups(file: string): Backup[] {
-  const dir = folderOf(file)
-  if (!existsSync(dir)) return []
-  return readdirSync(dir)
-    .flatMap((name) => {
+/** Yeniden eskiye. Aynı ad iki klasörde de varsa ilk klasördeki geçerlidir. */
+export function listBackups(dirs: string[]): Backup[] {
+  const found = new Map<string, string>()
+  for (const dir of dirs.filter(existsSync)) {
+    for (const name of readdirSync(dir)) if (!found.has(name)) found.set(name, dir)
+  }
+  return [...found]
+    .flatMap(([name, dir]) => {
       const known = describe(name)
       if (!known) return []
       const { size, mtimeMs } = statSync(join(dir, name))
@@ -60,14 +61,14 @@ export function listBackups(file: string): Backup[] {
     .map(({ order: _, ...backup }) => backup)
 }
 
-function locate(file: string, name: string): string {
-  const path = join(folderOf(file), String(name))
-  if (!describe(String(name)) || !existsSync(path)) throw new Error('This backup no longer exists.')
+export function locate(dirs: string[], name: string): string {
+  const path = dirs.map((dir) => join(dir, String(name))).find(existsSync)
+  if (!describe(String(name)) || !path) throw new Error('This backup no longer exists.')
   return path
 }
 
-/** Yedeği değiştirmeden açar ve sağlam olduğunu denetler. */
-function inspect<T>(path: string, read: (db: DatabaseSync, version: number) => T): T {
+/** Dosyayı değiştirmeden açar ve sağlam olduğunu denetler. */
+export function inspect<T>(path: string, read: (db: DatabaseSync, version: number) => T, what = 'This backup'): T {
   const db = new DatabaseSync(path, { readOnly: true })
   try {
     const { quick_check: state } = db.prepare('PRAGMA quick_check(1)').get() as { quick_check: string }
@@ -77,7 +78,7 @@ function inspect<T>(path: string, read: (db: DatabaseSync, version: number) => T
     if (version > migrations.length) throw new Error('It was made by a newer version of the app.')
     return read(db, version)
   } catch (error) {
-    throw new Error(`This backup cannot be used. ${error instanceof Error ? error.message : String(error)}`)
+    throw new Error(`${what} cannot be used. ${error instanceof Error ? error.message : String(error)}`)
   } finally {
     db.close()
   }
@@ -97,8 +98,8 @@ const counts = (db: DatabaseSync, sql = COUNTS) =>
   db.prepare(sql).all().map((row) => ({ ...row })) as unknown as Omit<BackupProject, 'now'>[]
 
 /** Yedekteki projeler ve şu anki halleri */
-export function backupContents(db: DatabaseSync, file: string, name: string): BackupProject[] {
-  const saved = inspect(locate(file, name), (backup, version) => counts(backup, version < 2 ? OLDEST_COUNTS : COUNTS))
+export function backupContents(db: DatabaseSync, dirs: string[], name: string): BackupProject[] {
+  const saved = inspect(locate(dirs, name), (backup, version) => counts(backup, version < 2 ? OLDEST_COUNTS : COUNTS))
   const current = new Map(counts(db).map((project) => [project.id, project]))
   return saved.map((project) => ({ ...project, now: current.get(project.id) ?? null }))
 }
@@ -165,18 +166,18 @@ function copyProject(db: DatabaseSync, project: string): void {
  * Tek bir projeyi yedekteki haline döndürür, öbürlerine dokunmaz. Yedeğin kendisi değişmez: bir kopyası
  * güncel şemaya getirilip bağlanır. Şu anki veritabanı önce yedeklenir. Hata olursa hiçbir şey değişmez.
  */
-export function restoreProject(db: DatabaseSync, file: string, name: string, project: string): void {
-  const source = locate(file, name)
+export function restoreProject(db: DatabaseSync, file: string, dirs: string[], name: string, project: string): void {
+  const source = locate(dirs, name)
   inspect(source, () => undefined)
   const copy = `${file}.restoring`
   const clear = () => ['', '-wal', '-shm'].forEach((end) => rmSync(copy + end, { force: true }))
   clear()
   try {
     copyFileSync(source, copy)
-    openDatabase(copy, migrations, false).close()
+    openDatabase(copy, migrations, null).close()
     db.prepare('ATTACH DATABASE ? AS saved').run(copy)
     try {
-      safetyBackup(db, file, 'restore')
+      safetyBackup(db, dirs[0]!, 'restore')
       transaction(db, () => copyProject(db, project))
     } finally {
       db.exec('DETACH DATABASE saved')

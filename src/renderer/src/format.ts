@@ -24,3 +24,15 @@ export function readingTime(count: number): string {
   const parts = [hours && `${hours} hr`, rest && `${rest} min`].filter(Boolean)
   return `about ${parts.join(' ')} to read`
 }
+
+const day = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
+const moment = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeStyle: 'short', hourCycle: 'h23' })
+/** Günlük yedeklerin saati yoktur. */
+export const dateOf = ({ date }: { date: string }): string => (date.length === 10 ? day : moment).format(new Date(date))
+
+/** Birkaç ad, gerisi sayıyla */
+export function listed(titles: string[]): string {
+  if (titles.length === 0) return 'no projects'
+  const shown = titles.slice(0, 3).map((title) => `“${title}”`).join(', ')
+  return titles.length > 3 ? `${shown} and ${titles.length - 3} more` : shown
+}

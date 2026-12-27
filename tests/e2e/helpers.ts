@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
 import { afterAll, beforeAll, onTestFailed } from 'vitest'
+import { openDatabase } from '../../src/main/db/database'
 
 const shots = process.env['SCREENSHOT_DIR']
+const exe = process.env['WRITERSNOOK_EXE']
 export let dir: string
 export let app: ElectronApplication | undefined
 export let page: Page
@@ -13,7 +15,8 @@ export const problems: string[] = []
 
 export async function launch() {
   app = await _electron.launch({
-    args: [resolve('.')],
+    // Derlenmiş uygulamayı denemek için: WRITERSNOOK_EXE=dist/win-unpacked/WritersNook.exe
+    ...(exe ? { executablePath: resolve(exe), args: [] } : { args: [resolve('.')] }),
     env: { ...(process.env as Record<string, string>), WRITERSNOOK_DATA_DIR: dir }
   })
   page = await app.firstWindow()
@@ -32,6 +35,8 @@ export async function shot(name: string) {
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), 'writersnook-e2e-'))
+  // Kitaplık hazırsa uygulama yerini sormaz. İlk açılış storage.test.ts içinde denenir.
+  openDatabase(join(dir, 'writersnook.db')).close()
 })
 afterAll(async () => {
   await app?.close()

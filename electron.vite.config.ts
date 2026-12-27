@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
 import type { Plugin } from 'vite'
+import { notices } from './notices'
 
 // Yalnızca derlenmiş sürümde: geliştirme sunucusu satır içi betik ve websocket kullanır.
 const csp: Plugin = {
@@ -20,10 +21,10 @@ const csp: Plugin = {
 }
 
 export default defineConfig({
-  main: {},
-  preload: {},
+  main: { plugins: [notices()] },
+  preload: { plugins: [notices()] },
   renderer: {
-    plugins: [react(), csp],
+    plugins: [react(), csp, notices()],
     // Fontlar data: adresi olarak gömülmesin, CSP yalnızca 'self' kabul ediyor.
     build: {
       assetsInlineLimit: 0,

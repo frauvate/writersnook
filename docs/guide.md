@@ -83,23 +83,31 @@ When you change the name of a character, place or wiki page and the old name is 
 
 ## Your data
 
-Everything lives in a single SQLite file. Nothing you write is sent to the internet.
+Everything lives in one folder on your computer. Nothing you write is sent to the internet.
 
-When you run it from the source code, the file is `writersnook.db` in:
+The app asks where that folder should be the first time it opens. It can be on a different disk from the app itself. If the folder you pick has other things in it, the app makes its own `WritersNook Library` folder inside. It holds:
 
-| System | Folder |
-|---|---|
-| Windows | `%APPDATA%\WritersNook-dev` |
-| macOS | `~/Library/Application Support/WritersNook-dev` |
-| Linux | `~/.config/WritersNook-dev` |
+- `writersnook.db`: everything you write
+- `images`: your pictures
+- `backups`: copies of the database, unless you keep them [somewhere else](#backups)
 
-The installed app, once there is an installer, will use a folder named `WritersNook` instead.
+**To move it later,** open **Storage** at the bottom of the first menu and press **Change folder**. Everything is copied and checked before the app switches over. The old folder is left as it is, and you can delete it once you are happy with the new one.
 
-Images are copied to the `images` folder next to it. The daily backup does **not** include that folder, but the app never deletes an image from it. When moving to another computer, copy the database and both folders together.
+**On a new computer, or after reinstalling,** choose the folder that holds your writing. The app sees the library in it and opens it.
+
+**If the disk is not connected,** the app says so and waits instead of opening an empty library. Connect the disk and press **Try again**.
+
+Avoid folders that OneDrive, Dropbox or similar programs sync. Syncing while the app is open can damage the database.
+
+Removing the app does not delete your writing.
 
 ### Backups
 
-The app copies its database into the `backups` folder once a day (the last 14 are kept), and also before a database update, before replacing text (the last 5) and before restoring a project.
+**A second disk:** under **Storage** you can choose another folder for backups. Your images are copied there too, so that folder is enough to bring everything back. While its disk is not connected, backups are kept next to your writing and the menu tells you.
+
+**If the disk with your writing fails:** when the app says it cannot find your writing, choose a new folder and **Start from the backup**.
+
+The app copies its database into the backups folder once a day (the last 14 are kept), and also before a database update, before replacing text (the last 5) and before restoring a project.
 
 **To restore a project:** open **Backups** at the bottom of the first menu, press **Restore** next to a date and choose the project. You can compare its size then and now before you confirm.
 
