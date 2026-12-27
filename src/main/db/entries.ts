@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Stores } from '../../shared/api'
 import { linkedEntryIds, plainText } from '../../shared/text'
-import type { DocNode, EntrySummary, Mentions } from '../../shared/types'
+import type { DocNode, EntryDraft, EntrySummary, Mentions } from '../../shared/types'
 import { transaction } from './database'
 import { EMPTY_DOC } from './input'
 import { pictureColumns, readPicture } from './picture'
@@ -31,6 +31,27 @@ function toSummary({ imageCrop, ...row }: Record<string, unknown>): EntrySummary
     storyIds: JSON.parse(row['storyIds'] as string),
     mentionedStoryIds: JSON.parse(row['mentionedStoryIds'] as string)
   } as unknown as EntrySummary
+}
+
+/** Bir işlem (transaction) içinde çağrılmalı. */
+export function writeEntry(db: DatabaseSync, id: string, draft: EntryDraft): void {
+  const { changes } = db
+    .prepare(
+      `UPDATE entries SET title = ?, tagline = ?, category = ?, content = ?, plain_text = ?, updated_at = ?
+       WHERE id = ? AND deleted_at IS NULL`
+    )
+    .run(
+      draft.title.trim(), draft.tagline.trim(), draft.category.trim(),
+      JSON.stringify(draft.content), plainText(draft.content), new Date().toISOString(), id
+    )
+  if (Number(changes) === 0) throw new Error(MISSING)
+  db.prepare('DELETE FROM entry_mentions WHERE source_id = ?').run(id)
+  const link = db.prepare(
+    `INSERT INTO entry_mentions (source_id, entry_id)
+     SELECT source.id, e.id FROM entries e JOIN entries source ON source.project_id = e.project_id
+     WHERE source.id = ? AND e.id = ? AND e.id <> source.id`
+  )
+  for (const entryId of linkedEntryIds(draft.content)) link.run(id, entryId)
 }
 
 export function entryStore(db: DatabaseSync): Stores['entries'] {
@@ -68,23 +89,7 @@ export function entryStore(db: DatabaseSync): Stores['entries'] {
       if (fields.some((field) => typeof field !== 'string') || draft.content?.type !== 'doc') {
         throw new Error('The page content is invalid and was not saved.')
       }
-      const { projectId } = summary(id)
-      const update = db.prepare(
-        `UPDATE entries SET title = ?, tagline = ?, category = ?, content = ?, plain_text = ?, updated_at = ?
-         WHERE id = ? AND deleted_at IS NULL`
-      )
-      transaction(db, () => {
-        update.run(
-          draft.title.trim(), draft.tagline.trim(), draft.category.trim(),
-          JSON.stringify(draft.content), plainText(draft.content), new Date().toISOString(), id
-        )
-        db.prepare('DELETE FROM entry_mentions WHERE source_id = ?').run(id)
-        const link = db.prepare(
-          `INSERT INTO entry_mentions (source_id, entry_id)
-           SELECT ?, id FROM entries WHERE id = ? AND project_id = ? AND id <> ?`
-        )
-        for (const entryId of linkedEntryIds(draft.content)) link.run(id, entryId, projectId, id)
-      })
+      transaction(db, () => writeEntry(db, id, draft))
       return summary(id)
     },
 

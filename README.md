@@ -39,6 +39,10 @@ Link characters, places and wiki pages from your text. Hover for a preview, Ctrl
 
 <img src="docs/screenshots/preview.png" alt="A preview card for the character Isolde, opened from her name in the text" width="820">
 
+### Keep them beside you
+
+Open a character, place or wiki page next to the chapter and glance at it while you write. When you would rather see nothing at all, focus mode hides everything but the page.
+
 ### Give everyone a face
 
 Add your own pictures, or keep the drawings the app gives each page. Your pictures rest in black and white and show their colours when you point at them.
@@ -55,9 +59,11 @@ The graph draws the ties between characters, places, wiki pages and chapters. Pi
 
 - Several projects, each with its own stories, sharing one cast and one world
 - A wiki for magic systems, languages, cultures and history
-- Search across everything you have written
-- Export to Word and PDF
-- Daily backups and a trash you can restore from
+- Search and replace across everything you have written, with a preview before anything changes
+- Rename a character or place, and the app offers to update the name in your text
+- Version history for every chapter, so an old draft is never far away
+- Export to Word, PDF and Markdown
+- Daily backups, with a way to bring back a single project from inside the app, and a trash you can restore from
 
 The [guide](docs/guide.md) covers all of it, shortcuts included.
 
@@ -93,10 +99,6 @@ Your writing lives in a single file on your computer, and the app never sends it
 ## What's next
 
 - [ ] Windows installer
-- [ ] Focus mode
-- [ ] Version history
-- [ ] Markdown export
-- [ ] Restoring a backup from inside the app
 
 Missing something? [Open an issue](https://github.com/frauvate/writersnook/issues/new/choose) and tell us about it.
 

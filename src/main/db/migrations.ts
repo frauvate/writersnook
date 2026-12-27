@@ -121,5 +121,18 @@ export const migrations: string[] = [
    WHERE kind = 'location' AND category IN ('Bölge', 'Şehir', 'Yapı', 'Oda', 'Doğa');
    UPDATE entries SET category = CASE category
      WHEN 'Büyü sistemi' THEN 'Magic system' WHEN 'Dil' THEN 'Language' WHEN 'Kültür' THEN 'Culture' WHEN 'Tarih' THEN 'History' END
-   WHERE kind = 'wiki' AND category IN ('Büyü sistemi', 'Dil', 'Kültür', 'Tarih');`
+   WHERE kind = 'wiki' AND category IN ('Büyü sistemi', 'Dil', 'Kültür', 'Tarih');`,
+
+  // saved_at: metnin son yazıldığı an. taken_at: sürümün alındığı an. kept: seyreltmede silinmez.
+  `CREATE TABLE chapter_versions (
+     id         TEXT PRIMARY KEY,
+     chapter_id TEXT NOT NULL REFERENCES chapters(id),
+     title      TEXT NOT NULL,
+     content    TEXT NOT NULL,
+     word_count INTEGER NOT NULL,
+     saved_at   TEXT NOT NULL,
+     taken_at   TEXT NOT NULL,
+     kept       INTEGER NOT NULL DEFAULT 0
+   ) STRICT;
+   CREATE INDEX chapter_versions_chapter ON chapter_versions(chapter_id, taken_at);`
 ]

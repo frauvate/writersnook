@@ -19,6 +19,7 @@ import { useNotes } from '../notes/useNotes'
 import { pickPicture, shapes } from '../pictures'
 import { Autosave, flushActive, type SaveState } from './autosave'
 import { EntryOverlay } from './EntryOverlay'
+import { offerRename } from './rename-offer'
 import { DeskError, focusStart, ProseStats, SaveLabel, Toolbar, useAutosave, useProse } from './prose'
 import { Relations } from './Relations'
 
@@ -44,6 +45,8 @@ export function EntryEditor({ entry, entries, mentions, stories, back, onEntry, 
   const listId = useId()
   const [fields, setFields] = useState<Fields>({ title: entry.title, tagline: entry.tagline, category: entry.category })
   const latest = useRef(fields)
+  /** Metinlerde geçen adı: değişince her yerde değiştirmek önerilir. */
+  const knownAs = useRef(entry.title)
   // Metin dışındaki bağlar (görsel, üst sayfa, hikayeler) hemen kaydedilir.
   const [links, setLinks] = useState<EntrySummary>(entry)
   const storyIds = useRef(entry.storyIds)
@@ -74,6 +77,14 @@ export function EntryEditor({ entry, entries, mentions, stories, back, onEntry, 
     latest.current = { ...latest.current, ...part }
     setFields(latest.current)
     autosave.change({ ...latest.current, doc: editor.state.doc })
+  }
+
+  function leaveTitle() {
+    const from = knownAs.current
+    const to = latest.current.title.trim()
+    if (!to || to === from) return
+    knownAs.current = to
+    if (from) void offerRename({ projectId: entry.projectId, entryId: entry.id, kind: entry.kind, from, to })
   }
 
   /** Mekan görseli yataydır, yan sütun yerine adın üstünde geniş durur. */
@@ -153,6 +164,7 @@ export function EntryEditor({ entry, entries, mentions, stories, back, onEntry, 
               value={fields.title}
               autoFocus={!entry.title}
               onChange={(e) => change({ title: e.target.value.replace(/\n/g, ' ') })}
+              onBlur={leaveTitle}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault()
@@ -271,7 +283,7 @@ export function EntryEditor({ entry, entries, mentions, stories, back, onEntry, 
         </div>
       </div>
       <ProseStats editor={editor} query={focus?.find} />
-      <NotesPanel notes={notes} />
+      <div className="desk-side"><NotesPanel notes={notes} /></div>
       {exporting && <ExportDialog source={{ kind: 'entry', id: entry.id }} onClose={() => setExporting(false)} />}
 
       {cropping && (

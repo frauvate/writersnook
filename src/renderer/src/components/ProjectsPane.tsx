@@ -34,7 +34,8 @@ export function ProjectsPane({ place, onGo }: { place: Place; onGo: (place: Plac
           </NavItem>
         ))}
       </nav>
-      <NavItem className="pane-foot" current={place.at === 'trash'} onClick={() => onGo({ at: 'trash' })}>Trash</NavItem>
+      <NavItem className="pane-foot" current={place.at === 'backups'} onClick={() => onGo({ at: 'backups' })}>Backups</NavItem>
+      <NavItem current={place.at === 'trash'} onClick={() => onGo({ at: 'trash' })}>Trash</NavItem>
 
       {creating && (
         <EntryForm

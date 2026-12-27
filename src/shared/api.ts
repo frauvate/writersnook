@@ -1,7 +1,7 @@
 import type {
-  Chapter, ChapterDraft, ChapterStatus, ChapterSummary, Entry, EntryDraft, EntryInput, EntryKind,
+  Backup, BackupProject, Chapter, ChapterDraft, ChapterStatus, ChapterSummary, Entry, EntryDraft, EntryInput, EntryKind,
   EntrySummary, ExportInput, ExportResult, GraphData, Mentions, Note, NoteTarget, Picture, Project, Relation,
-  RelationInput, SearchResult, Story, TrashItem, TrashKind
+  RelationInput, ReplaceChoice, ReplaceInput, ReplacePreview, ReplaceResult, SearchResult, Story, TrashItem, TrashKind, Version, VersionSummary
 } from './types'
 
 /** Main process'teki veri işlemleri. Arayüz bunların Promise'li halini görür (Api). */
@@ -28,6 +28,13 @@ export interface Stores {
     setImage(id: string, image: Picture | null): Picture | null
     reorder(storyId: string, ids: string[]): null
     remove(id: string): null
+  }
+  versions: {
+    /** Yeniden eskiye */
+    list(chapterId: string): VersionSummary[]
+    get(id: string): Version
+    /** Bölümü bu haline döndürür. Şu anki metin de sürüm olarak saklanır. */
+    restore(id: string): null
   }
   entries: {
     /** Tür verilmezse projedeki bütün kayıtlar gelir. */
@@ -59,6 +66,21 @@ export interface Stores {
     /** Proje verilmezse bütün projelerde arar. */
     query(text: string, projectId: string | null): SearchResult
   }
+  replace: {
+    preview(input: ReplaceInput): ReplacePreview
+    /** Önce yedek alır. Bölümlerin eski hali ayrıca sürüm geçmişinde kalır. */
+    apply(input: ReplaceInput, choices: ReplaceChoice[]): ReplaceResult
+    /** Son değiştirmeyi geri alır. */
+    undo(): null
+  }
+  backups: {
+    list(): Backup[]
+    inspect(name: string): BackupProject[]
+    /** Tek bir projeyi yedekteki haline döndürür. Önce yedek alınır. */
+    restore(name: string, projectId: string): null
+    /** Yedek klasörünü gösterir. */
+    reveal(): null
+  }
   exporter: {
     /** Yer sordurur ve dosyayı yazar. Vazgeçilirse null döner. */
     run(input: ExportInput): Promise<ExportResult | null>
@@ -76,6 +98,10 @@ export interface Stores {
     list(): TrashItem[]
     restore(kind: TrashKind, id: string): null
   }
+  window: {
+    /** Odak modu için */
+    setFullScreen(on: boolean): null
+  }
 }
 
 /** Köprüden geçmesine izin verilen işlemler. Burada olmayan bir şey arayüzden çağrılamaz. */
@@ -83,14 +109,18 @@ export const methods = {
   projects: ['list', 'create', 'update', 'setImage', 'remove'],
   stories: ['list', 'create', 'update', 'remove'],
   chapters: ['list', 'get', 'create', 'save', 'setStatus', 'setImage', 'reorder', 'remove'],
+  versions: ['list', 'get', 'restore'],
   entries: ['list', 'get', 'create', 'save', 'mentions', 'setParent', 'setStories', 'setImage', 'remove'],
   relations: ['list', 'create', 'remove', 'restore'],
   notes: ['list', 'create', 'save', 'remove', 'restore'],
   search: ['query'],
+  replace: ['preview', 'apply', 'undo'],
+  backups: ['list', 'inspect', 'restore', 'reveal'],
   exporter: ['run', 'reveal'],
   graph: ['get'],
   images: ['pick'],
-  trash: ['list', 'restore']
+  trash: ['list', 'restore'],
+  window: ['setFullScreen']
 } as const satisfies { [N in keyof Stores]: readonly (keyof Stores[N])[] }
 
 /** Hatalar da veri olarak döner; böylece mesaj arayüze bozulmadan ulaşır. */

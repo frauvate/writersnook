@@ -7,7 +7,8 @@ import { Dialog } from './Dialog'
 
 const formats: { value: ExportFormat; label: string; note: string }[] = [
   { value: 'docx', label: 'Word', note: 'To keep editing or send to someone' },
-  { value: 'pdf', label: 'PDF', note: 'To read and print, typeset like a book' }
+  { value: 'pdf', label: 'PDF', note: 'To read and print, typeset like a book' },
+  { value: 'md', label: 'Markdown', note: 'Plain text for other writing apps' }
 ]
 
 interface Props {
@@ -91,16 +92,19 @@ export function ExportDialog({ source, chapters, onClose }: Props) {
             </div>
           </fieldset>
         )}
-        <label>
+        {format !== 'md' && <label>
           Page size
           <select value={pageSize} onChange={(event) => setPageSize(event.target.value as ExportInput['pageSize'])}>
             <option value="A4">A4</option>
             <option value="A5">A5, book size</option>
           </select>
-        </label>
+        </label>}
         <label className="check">
           <input type="checkbox" checked={pictures} onChange={(event) => setPictures(event.target.checked)} />
-          Include images
+          <span>
+            Include images
+            {format === 'md' && <span className="muted choice-note">Saved in a folder next to the file</span>}
+          </span>
         </label>
         <p className="muted choice-note">Your margin notes are not included.</p>
         {error && <p className="error" role="alert">{error}</p>}

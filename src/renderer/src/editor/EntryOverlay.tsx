@@ -13,12 +13,13 @@ interface Props {
   hover: PeekHover
   entries: EntrySummary[]
   onEntry: (entry: EntrySummary) => void
+  onBeside?: (entry: EntrySummary) => void
 }
 
 const LIST_ID = 'entry-options'
 const optionId = (index: number) => `${LIST_ID}-${index}`
 
-export function EntryOverlay({ editor, overlay, hover, entries, onEntry }: Props) {
+export function EntryOverlay({ editor, overlay, hover, entries, onEntry, onBeside }: Props) {
   const current = useSyncExternalStore(overlay.subscribe, overlay.get)
   const active = current?.type === 'suggest' && current.items.length > 0 ? optionId(current.index) : null
 
@@ -55,6 +56,10 @@ export function EntryOverlay({ editor, overlay, hover, entries, onEntry }: Props
         key={current.entryId}
         entry={entries.find((item) => item.id === current.entryId)}
         onOpen={onEntry}
+        onBeside={onBeside && ((entry) => {
+          onBeside(entry)
+          close()
+        })}
         onUnlink={() => {
           unlinkRange(editor, current.range)
           close()

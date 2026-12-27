@@ -64,6 +64,19 @@ export interface ChapterDraft {
   content: DocNode
 }
 
+/** Bölümün eski bir hali */
+export interface VersionSummary {
+  id: string
+  title: string
+  wordCount: number
+  /** Metnin bu haliyle son yazıldığı an */
+  savedAt: string
+}
+
+export interface Version extends VersionSummary {
+  content: DocNode
+}
+
 export type EntryKind = 'character' | 'location' | 'wiki'
 
 /** Karakter, mekan ve wiki sayfası aynı yapıdadır. */
@@ -186,7 +199,76 @@ export interface SearchResult {
   total: number
 }
 
-export type ExportFormat = 'docx' | 'pdf'
+/** Değiştirme kuralları (shared/replace.ts) */
+export interface ReplaceRules {
+  find: string
+  replacement: string
+  matchCase: boolean
+  wholeWord: boolean
+}
+
+export interface ReplaceInput extends ReplaceRules {
+  projectId: string
+  /** Verilirse yalnızca bu sayfa ve notları */
+  page: NoteTarget | null
+}
+
+export interface ReplacePage {
+  kind: SearchKind
+  id: string
+  title: string
+  storyTitle: string | null
+  /** Notun ait olduğu sayfanın türü */
+  targetKind: 'chapter' | 'story' | EntryKind | null
+  /** `result`: eşleşmenin yerine yazılacak metin */
+  matches: { before: string; match: string; result: string; after: string }[]
+}
+
+export interface ReplacePreview {
+  /** Çok fazla eşleşme varsa boştur */
+  pages: ReplacePage[]
+  total: number
+  /** Türkçe metinde kesme işaretiyle ek alanlar: ekler değiştirilmez */
+  endings: number
+}
+
+export interface ReplaceChoice {
+  kind: SearchKind
+  id: string
+  /** Önizlemedeki eşleşme sayısı; metin değiştiyse tutmaz */
+  count: number
+  /** Değiştirilecek eşleşmelerin sırası */
+  indexes: number[]
+}
+
+export interface ReplaceResult {
+  matches: number
+  pages: number
+}
+
+export interface Backup {
+  /** Yedek klasöründeki dosya adı */
+  name: string
+  kind: 'daily' | 'update' | 'replace' | 'restore'
+  /** Günlük yedekte yalnızca gün (2026-12-27), öbürlerinde saat de var */
+  date: string
+  size: number
+}
+
+interface ProjectSize {
+  stories: number
+  chapters: number
+  words: number
+}
+
+export interface BackupProject extends ProjectSize {
+  id: string
+  title: string
+  /** Projenin şu anki hali. Silinmişse null. */
+  now: ProjectSize | null
+}
+
+export type ExportFormat = 'docx' | 'pdf' | 'md'
 
 export interface ExportInput {
   source: NoteTarget

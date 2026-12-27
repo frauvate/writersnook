@@ -46,7 +46,7 @@ export async function fillForm(title: string, description: string, submit: strin
 }
 
 /** Açık sayfadaki, üst çubuktaki veya penceredeki düğme */
-export const click = (name: string) => page.locator('main, .topbar, dialog, .floating').getByRole('button', { name, exact: true }).click()
+export const click = (name: string) => page.locator('main, .topbar, dialog, .floating, .rename-offer').getByRole('button', { name, exact: true }).click()
 /** Soldaki iki menüden bir düğme */
 export const menu = (name: string) => page.locator('aside').getByRole('button', { name, exact: true }).click()
 /** İkinci menüdeki bir bölüm, hikaye, karakter ... */

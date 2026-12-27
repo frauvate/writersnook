@@ -1,8 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol } from 'electron'
-import { join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { DatabaseSync } from 'node:sqlite'
 import { IMAGE_SCHEME, methods, type Result, type Stores } from '../shared/api'
+import { backupContents, listBackups, restoreProject, safetyBackup } from './db/backups'
 import { chapterStore } from './db/chapters'
 import { dailyBackup } from './db/daily-backup'
 import { openDatabase } from './db/database'
@@ -11,9 +13,11 @@ import { graphStore } from './db/graph'
 import { noteStore } from './db/notes'
 import { projectStore } from './db/projects'
 import { relationStore } from './db/relations'
+import { replaceStore } from './db/replace'
 import { searchStore } from './db/search'
 import { storyStore } from './db/stories'
 import { trashStore } from './db/trash'
+import { versionStore } from './db/versions'
 import { exportStore } from './export'
 import { imageStore, isImageName } from './images'
 
@@ -32,6 +36,7 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let db: DatabaseSync | undefined
+let mainWindow: BrowserWindow | undefined
 
 function registerStores(stores: Stores): void {
   for (const [name, store] of Object.entries(stores)) {
@@ -109,6 +114,8 @@ function createWindow(): void {
       spellcheck: false
     }
   })
+  mainWindow = window
+  window.on('closed', () => (mainWindow = undefined))
   flushBeforeClose(window)
   window.once('ready-to-show', () => window.show())
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -172,18 +179,41 @@ if (!app.requestSingleInstanceLock()) {
       return net.fetch(pathToFileURL(join(images, name)).href).catch(() => new Response(null, { status: 404 }))
     })
 
+    const database = db
     registerStores({
       projects: projectStore(db),
       stories: storyStore(db),
       chapters: chapterStore(db),
+      versions: versionStore(db),
       entries: entryStore(db),
       relations: relationStore(db),
       notes: noteStore(db),
       search: searchStore(db),
+      replace: replaceStore(db, () => safetyBackup(database, file, 'replace')),
+      backups: {
+        list: () => listBackups(file),
+        inspect: (name) => backupContents(database, file, name),
+        restore(name, projectId) {
+          restoreProject(database, file, name, projectId)
+          return null
+        },
+        reveal() {
+          const dir = join(dirname(file), 'backups')
+          mkdirSync(dir, { recursive: true })
+          void shell.openPath(dir)
+          return null
+        }
+      },
       exporter: exportStore(db, images, openPrintPage),
       graph: graphStore(db),
       images: imageStore(images),
-      trash: trashStore(db)
+      trash: trashStore(db),
+      window: {
+        setFullScreen(on) {
+          mainWindow?.setFullScreen(on === true)
+          return null
+        }
+      }
     })
     backupDaily(db, file)
     // Uygulama günlerce açık kalabilir.

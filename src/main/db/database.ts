@@ -27,7 +27,7 @@ function backup(db: DatabaseSync, file: string, version: number): void {
 }
 
 /** Veritabanını açar ve günceller. Sorun varsa hata fırlatır, dosyayı asla sıfırlamaz. */
-export function openDatabase(file: string, migrations: string[] = allMigrations): DatabaseSync {
+export function openDatabase(file: string, migrations: string[] = allMigrations, keepCopy = true): DatabaseSync {
   const existed = existsSync(file)
   mkdirSync(dirname(file), { recursive: true })
   const db = new DatabaseSync(file)
@@ -38,7 +38,7 @@ export function openDatabase(file: string, migrations: string[] = allMigrations)
     }
     db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;')
 
-    if (existed && version > 0 && version < migrations.length) backup(db, file, version)
+    if (keepCopy && existed && version > 0 && version < migrations.length) backup(db, file, version)
 
     for (const [index, sql] of migrations.entries()) {
       if (index < version) continue

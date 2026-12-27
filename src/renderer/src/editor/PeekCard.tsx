@@ -6,11 +6,13 @@ import { kinds, titleOf } from '../entries'
 interface Props {
   entry: EntrySummary | undefined
   onOpen: (entry: EntrySummary) => void
+  /** Sayfayı yazının yanında açar (yalnızca bölümde) */
+  onBeside?: (entry: EntrySummary) => void
   onUnlink: () => void
 }
 
 /** Bağlı kelimenin üzerine gelince açılan önizleme */
-export function PeekCard({ entry, onOpen, onUnlink }: Props) {
+export function PeekCard({ entry, onOpen, onBeside, onUnlink }: Props) {
   const [failed, setFailed] = useState(false)
 
   return (
@@ -35,6 +37,7 @@ export function PeekCard({ entry, onOpen, onUnlink }: Props) {
         )}
         <div className="row-actions">
           {entry && <button className="link" onClick={() => onOpen(entry)}>Open page</button>}
+          {entry && onBeside && <button className="link" onClick={() => onBeside(entry)}>Show beside</button>}
           <button className="link" onClick={onUnlink}>Remove link</button>
         </div>
       </div>

@@ -2,13 +2,36 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Stores } from '../../shared/api'
 import { countWords, linkedEntryIds, plainText } from '../../shared/text'
-import type { ChapterSummary, DocNode } from '../../shared/types'
+import type { ChapterDraft, ChapterSummary, DocNode } from '../../shared/types'
 import { CHAPTER_DOC } from './input'
 import { pictureColumns, readPicture } from './picture'
 import { transaction } from './database'
+import { keepVersion } from './versions'
 
 const SUMMARY = 'id, story_id AS storyId, title, status, word_count AS wordCount'
 const MISSING = 'Chapter not found.'
+
+/** Bir işlem (transaction) içinde çağrılmalı. `keepOld`: eski metin her durumda sürüm olarak saklanır. */
+export function writeChapter(db: DatabaseSync, id: string, draft: ChapterDraft, keepOld = false): void {
+  const text = plainText(draft.content)
+  const next = { title: draft.title.trim(), content: JSON.stringify(draft.content), wordCount: countWords(text) }
+  keepVersion(db, id, next, keepOld)
+  const { changes } = db
+    .prepare(
+      `UPDATE chapters SET title = ?, content = ?, plain_text = ?, word_count = ?, updated_at = ?
+       WHERE id = ? AND deleted_at IS NULL`
+    )
+    .run(next.title, next.content, text, next.wordCount, new Date().toISOString(), id)
+  if (Number(changes) === 0) throw new Error(MISSING)
+  db.prepare('DELETE FROM chapter_mentions WHERE chapter_id = ?').run(id)
+  // Başka projeden yapıştırılan bağlar metinde kalır ama burada sayılmaz.
+  const link = db.prepare(
+    `INSERT INTO chapter_mentions (chapter_id, entry_id)
+     SELECT c.id, e.id FROM entries e JOIN stories s ON s.project_id = e.project_id JOIN chapters c ON c.story_id = s.id
+     WHERE c.id = ? AND e.id = ?`
+  )
+  for (const entryId of linkedEntryIds(draft.content)) link.run(id, entryId)
+}
 
 export function chapterStore(db: DatabaseSync): Stores['chapters'] {
   function summary(id: string): ChapterSummary {
@@ -45,26 +68,7 @@ export function chapterStore(db: DatabaseSync): Stores['chapters'] {
       if (typeof draft?.title !== 'string' || draft.content?.type !== 'doc') {
         throw new Error('The chapter content is invalid and was not saved.')
       }
-      const { storyId } = summary(id)
-      const text = plainText(draft.content)
-      const write = () => {
-        update.run(
-          draft.title.trim(), JSON.stringify(draft.content), text, countWords(text), new Date().toISOString(), id
-        )
-        db.prepare('DELETE FROM chapter_mentions WHERE chapter_id = ?').run(id)
-        // Başka projeden yapıştırılan bağlar metinde kalır ama burada sayılmaz.
-        const link = db.prepare(
-          `INSERT INTO chapter_mentions (chapter_id, entry_id)
-           SELECT ?, e.id FROM entries e JOIN stories s ON s.project_id = e.project_id
-           WHERE e.id = ? AND s.id = ?`
-        )
-        for (const entryId of linkedEntryIds(draft.content)) link.run(id, entryId, storyId)
-      }
-      const update = db.prepare(
-        `UPDATE chapters SET title = ?, content = ?, plain_text = ?, word_count = ?, updated_at = ?
-         WHERE id = ? AND deleted_at IS NULL`
-      )
-      transaction(db, write)
+      transaction(db, () => writeChapter(db, id, draft))
       return summary(id)
     },
 

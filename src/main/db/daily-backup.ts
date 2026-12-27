@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
+import { copyDatabase } from './backups'
 
 const DAILY = /^gunluk-\d{4}-\d{2}-\d{2}\.db$/
 
@@ -11,12 +12,7 @@ export function dailyBackup(db: DatabaseSync, file: string, now = new Date(), ke
   const target = join(dir, `gunluk-${day}.db`)
   if (existsSync(target)) return
 
-  mkdirSync(dir, { recursive: true })
-  // Yarım kalan bir kopya tam yedek sanılmasın diye önce geçici ada yazılır.
-  const temporary = `${target}.tmp`
-  rmSync(temporary, { force: true })
-  db.prepare('VACUUM INTO ?').run(temporary)
-  renameSync(temporary, target)
+  copyDatabase(db, target)
 
   const old = readdirSync(dir).filter((name) => DAILY.test(name)).sort().slice(0, -keep)
   for (const name of old) rmSync(join(dir, name))

@@ -14,7 +14,7 @@ export type View =
   /** `from`: sayfa başka bir yerden açıldıysa geri dönülecek yer */
   | { section: EntryKind; entryId?: string; from?: View; focus?: Focus }
 
-export type Place = { at: 'library' } | { at: 'trash' } | { at: 'project'; project: Project; view: View }
+export type Place = { at: 'library' } | { at: 'trash' } | { at: 'backups' } | { at: 'project'; project: Project; view: View }
 
 export const entryKinds: EntryKind[] = ['character', 'location', 'wiki']
 export const sectionLabel = (section: View['section']): string =>

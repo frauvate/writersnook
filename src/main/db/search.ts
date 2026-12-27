@@ -50,7 +50,7 @@ const NOTES = `
     ORDER BY n.created_at, n.rowid`
 
 /** Eşleşmenin çevresinden bir parça; sözcük ortasından kesilmez. */
-function around(text: string, { from, to }: { from: number; to: number }) {
+export function around(text: string, { from, to }: { from: number; to: number }) {
   let start = Math.max(0, from - CONTEXT)
   let end = Math.min(text.length, to + CONTEXT)
   while (start > 0 && start < from && !/\s/.test(text[start - 1]!)) start++

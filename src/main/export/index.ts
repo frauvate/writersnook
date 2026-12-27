@@ -1,18 +1,20 @@
 import { app, dialog, shell, type BrowserWindow } from 'electron'
-import { readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { basename, dirname, extname, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Stores } from '../../shared/api'
 import { defaultCrop, refitCrop } from '../../shared/crop'
 import type { ExportInput } from '../../shared/types'
 import { imageType } from '../image-type'
 import { toHtml } from './html'
+import { toMarkdown } from './markdown'
 import { collect, type Section } from './source'
 import { toWord, type Jpeg } from './word'
 
 const FORMATS = {
   docx: { name: 'Word document', extension: 'docx' },
-  pdf: { name: 'PDF', extension: 'pdf' }
+  pdf: { name: 'PDF', extension: 'pdf' },
+  md: { name: 'Markdown', extension: 'md' }
 }
 
 /** Windows'un dosya adında kabul etmediği işaretleri çıkarır. */
@@ -77,6 +79,19 @@ async function toPdf(window: BrowserWindow, html: string, title: string, pageSiz
   return window.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, generateTaggedPDF: true, generateDocumentOutline: true })
 }
 
+/** Yazma hatasını anlaşılır hale getirir. */
+async function writing(work: Promise<unknown>): Promise<void> {
+  try {
+    await work
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException
+    if (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES') {
+      throw new Error('The file could not be written. If it is open in Word or another program, close it and try again.')
+    }
+    throw error
+  }
+}
+
 export function exportStore(db: DatabaseSync, images: string, openPage: () => Promise<BrowserWindow>): Stores['exporter'] {
   let last: string | null = null
 
@@ -108,22 +123,23 @@ export function exportStore(db: DatabaseSync, images: string, openPage: () => Pr
               }))
           )
         }
-        file = input.format === 'docx'
+        if (input.format === 'md') {
+          // Markdown görseli içine alamaz: dosyanın yanındaki klasöre konur.
+          const folder = `${basename(filePath, extname(filePath))}-images`
+          const names = pictures.map((picture, index) => picture && `${folder}/${index + 1}.jpg`)
+          file = Buffer.from(toMarkdown(doc, names))
+          if (names.some(Boolean)) await writing(mkdir(join(dirname(filePath), folder), { recursive: true }))
+          for (const [index, picture] of pictures.entries()) {
+            if (picture) await writing(writeFile(join(dirname(filePath), names[index]!), picture.data))
+          }
+        } else file = input.format === 'docx'
           ? await toWord(doc, input.pageSize, pictures)
           : await toPdf(window, toHtml(doc, pictures.map((picture) => picture?.url ?? null)), doc.title, input.pageSize)
       } finally {
         window.destroy()
       }
 
-      try {
-        await writeFile(filePath, file)
-      } catch (error) {
-        const { code } = error as NodeJS.ErrnoException
-        if (code === 'EBUSY' || code === 'EPERM' || code === 'EACCES') {
-          throw new Error('The file could not be written. If it is open in Word or another program, close it and try again.')
-        }
-        throw error
-      }
+      await writing(writeFile(filePath, file))
       last = filePath
       return { path: filePath, missingPictures }
     },

@@ -120,6 +120,14 @@ test('bağın üzerine gelince görselli önizleme açılır', { timeout: 55000 
   await peek.getByRole('button', { name: 'Open page' }).click()
   await click('Back to chapter')
   await page.locator('.entry-link').first().waitFor()
+
+  // Karttan yazının yanına: görsel orada da görünür.
+  await link('Itır').hover()
+  await click('Show beside')
+  await page.locator('.side-page img').waitFor()
+  await page.mouse.move(700, 740)
+  await page.waitForTimeout(400)
+  await shot('49-yan-sayfa-gorselli')
   await menu('Kemik Bahçesi')
   await page.locator('.linked .gallery img').nth(1).waitFor()
   await shot('20-hikaye-kayitlari')

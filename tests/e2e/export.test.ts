@@ -110,6 +110,23 @@ test('hikaye, bölüm ve sayfa Word ve PDF olarak aktarılır', { timeout: 55000
   keep(pdf, 'hikaye.pdf')
   await click('Close')
 
+  // Markdown: görseller yandaki klasörde, sayfa boyutu sorulmaz.
+  const markdown = join(dir, 'hikaye.md')
+  await saveTo(markdown)
+  await click('Export')
+  await page.getByLabel('Markdown').check()
+  expect(await page.getByLabel('Page size').count()).toBe(0)
+  await shot('50-markdown')
+  await click('Choose location and export')
+  await page.getByText('Exported').waitFor()
+  const written = readFileSync(markdown, 'utf8')
+  expect(written).toContain('# Kemik Bahçesi\n\n## I. Çan Sustuğunda\n\n![](<hikaye-images/1.jpg>)\n\nKuzey Şatosu\n')
+  expect(written).toContain('*Kimse* yanıt vermedi.')
+  expect(written).toContain('- Taş\n  - Mezar taşı\n\n> Ölüler unutmaz.')
+  expect(readFileSync(join(dir, 'hikaye-images', '1.jpg')).subarray(0, 3).toString('hex')).toBe('ffd8ff')
+  keep(markdown, 'hikaye.md')
+  await click('Close')
+
   // Yazılamayan yer anlaşılır bir hata verir, pencere açık kalır.
   await saveTo(join(dir, 'olmayan', 'x.pdf'))
   await click('Export')

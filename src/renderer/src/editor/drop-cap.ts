@@ -86,6 +86,7 @@ export const DropCap = Extension.create({
           },
           /** İlk harfe çift tıklamak açar veya kapatır. Başka yerde sözcük seçimi olağan çalışır. */
           handleDoubleClick(view, pos, event) {
+            if (!view.editable) return false
             const paragraph = paragraphAt(view.state.doc, pos)
             const letter = paragraph && letterOf(paragraph.node)
             if (!paragraph || !letter) return false

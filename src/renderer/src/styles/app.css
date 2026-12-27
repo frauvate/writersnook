@@ -317,7 +317,7 @@ button {
 
 .app {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
 }
 
@@ -1641,22 +1641,124 @@ label.field,
   color: var(--on-violet);
 }
 
-.notes-panel {
+/* Yazının sağındaki sütun: yan sayfa ve altında notlar */
+.desk-side {
   grid-area: 1 / 2 / 4;
+  display: flex;
+  flex-direction: column;
   width: 17rem;
   min-height: 0;
-  padding: 0 var(--space-3) var(--space-8);
   border-left: 1px solid var(--line);
   background: var(--bg-raised);
+}
+
+.desk-side:empty {
+  display: none;
+}
+
+.desk-side:has(.side-page) {
+  width: clamp(16rem, 38vw - 9rem, 28rem);
+}
+
+.notes-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-8);
   overflow-y: auto;
 }
 
-/* Yazıya yer kalmıyorsa sütun yazının üzerine açılır. */
+/* Yazıya yer kalmıyorsa notlar yazının üzerine açılır. Yan sayfa yazarken görülmek içindir, metni örtmez. */
 @media (max-width: 1100px) {
-  .notes-panel {
+  .desk-side:not(:has(.side-page)) {
     position: absolute;
     inset: 0 0 0 auto;
   }
+}
+
+/* Yan sayfa: yazarken görünen karakter, mekan veya wiki sayfası */
+
+.side-page {
+  display: flex;
+  flex: 2 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.side-page + .notes-panel {
+  border-top: 1px solid var(--line);
+}
+
+.side-page-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.side-page-head select {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-sunken);
+  color: var(--ink);
+}
+
+.side-page-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.side-page .peek-image {
+  height: auto;
+  max-height: 17rem;
+}
+
+.side-page .peek-image[data-kind='character'] {
+  height: 17rem;
+}
+
+.side-page-empty {
+  padding: var(--space-2) var(--space-4);
+  color: var(--ink-muted);
+}
+
+.side-page .prose {
+  padding: 0 var(--space-4) var(--space-8);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.side-page .entry-link {
+  cursor: pointer;
+}
+
+/* Odak modu: yalnızca yazı */
+
+[data-focus-mode] :is(.topbar, .pane, .rename-offer, .desk-side, .banner-empty, .desk-foot > span) {
+  display: none;
+}
+
+[data-focus-mode] .app {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+[data-focus-mode] .note-mark {
+  background: none;
+  color: inherit;
+  cursor: auto;
+}
+
+.focus-exit {
+  position: fixed;
+  top: var(--space-3);
+  right: var(--space-6);
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+
+.focus-exit:is([data-awake], :focus-visible) {
+  opacity: 1;
 }
 
 .notes {
@@ -1817,6 +1919,159 @@ label.field,
 .hit mark {
   background: var(--violet);
   color: var(--on-violet);
+}
+
+/* Sürüm geçmişi */
+
+.dialog.history-dialog {
+  width: min(62rem, calc(100vw - 4rem));
+}
+
+.history {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: var(--space-6);
+  height: calc(100vh - 20rem);
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.history-list :focus-visible {
+  outline-offset: -2px;
+}
+
+.history-text {
+  padding: var(--space-4) max(var(--space-6), (100% - var(--measure)) / 2);
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.history-text > h3 {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.history-text .prose {
+  padding-bottom: var(--space-8);
+}
+
+.history-note {
+  margin-right: auto;
+  align-self: center;
+  font-size: var(--text-sm);
+}
+
+/* Değiştirme */
+
+.search-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.dialog.replace-dialog {
+  width: min(48rem, calc(100vw - 4rem));
+  margin-top: 6vh;
+}
+
+.replace-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.replace-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.replace-pages {
+  max-height: calc(86vh - 25rem);
+  min-height: 6rem;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.replace-pages > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 6rem;
+}
+
+.replace-pages ul {
+  padding: 0 0 0 var(--space-6);
+  list-style: none;
+}
+
+.replace-match {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.replace-match del {
+  color: var(--ink-muted);
+}
+
+.replace-match ins {
+  background: var(--violet);
+  color: var(--on-violet);
+  text-decoration: none;
+}
+
+.replace-match:has(input:not(:checked)) ins {
+  display: none;
+}
+
+.replace-match:has(input:not(:checked)) del {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Ad değişince pencerenin altında çıkan öneri */
+.rename-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-6);
+  padding: var(--space-2) var(--space-6);
+  border-top: 1px solid var(--line);
+  background: var(--violet-deep);
+  color: var(--on-violet);
+}
+
+.rename-offer .link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Yedekler */
+
+.backup-intro {
+  max-width: var(--measure);
+  margin-bottom: var(--space-6);
+}
+
+.choice-list.backup-projects {
+  max-height: 16rem;
+}
+
+.backup-projects .check {
+  overflow-wrap: anywhere;
 }
 
 /* Dışa aktarma */

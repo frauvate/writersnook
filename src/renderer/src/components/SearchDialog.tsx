@@ -26,11 +26,13 @@ interface Props {
   initial: string
   onQuery: (query: string) => void
   onOpen: (hit: SearchHit, query: string) => Promise<void>
+  /** Yalnızca bir proje açıkken */
+  onReplace?: (query: string) => void
   onClose: () => void
 }
 
 /** Bütün bölümlerde, sayfalarda ve notlarda arama */
-export function SearchDialog({ project, initial, onQuery, onOpen, onClose }: Props) {
+export function SearchDialog({ project, initial, onQuery, onOpen, onReplace, onClose }: Props) {
   const [query, setQuery] = useState(initial)
   const [everywhere, setEverywhere] = useState(!project)
   const [result, setResult] = useState<SearchResult | null>(null)
@@ -97,10 +99,13 @@ export function SearchDialog({ project, initial, onQuery, onOpen, onClose }: Pro
           }}
         />
         {project && (
-          <label className="check">
-            <input type="checkbox" checked={everywhere} onChange={(event) => setEverywhere(event.target.checked)} />
-            Search all projects
-          </label>
+          <div className="search-options">
+            <label className="check">
+              <input type="checkbox" checked={everywhere} onChange={(event) => setEverywhere(event.target.checked)} />
+              Search all projects
+            </label>
+            {onReplace && <button type="button" className="link" title="Ctrl+H" onClick={() => onReplace(wanted)}>Replace</button>}
+          </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}
         <p className="muted search-count" role="status">
