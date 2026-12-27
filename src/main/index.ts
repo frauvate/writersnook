@@ -27,6 +27,10 @@ app.setPath('userData', userData)
 // Kurulumdaki kısayolla aynı kimlik, görev çubuğunda tek simge olsun.
 app.setAppUserModelId('com.writersnook.app')
 
+// Bazı ekran kartı sürücüleri açılışta takılıyor ve Chromium vazgeçmeden önce iki dakika bekliyor.
+// Yazı için yazılımla çizim yeterli.
+app.disableHardwareAcceleration()
+
 protocol.registerSchemesAsPrivileged([
   { scheme: IMAGE_SCHEME, privileges: { standard: true, secure: true } }
 ])
@@ -103,7 +107,7 @@ function createWindow(): void {
     height: 840,
     minWidth: 860,
     minHeight: 600,
-    show: false,
+    // Hemen görünür: hazırlık uzarsa uygulama açılmıyor sanılmasın.
     backgroundColor: '#000000',
     // Kurulan uygulamada simge exe dosyasının içindedir.
     ...(isDev && { icon: join(app.getAppPath(), 'build/icon.ico') }),
@@ -119,7 +123,6 @@ function createWindow(): void {
   mainWindow = window
   window.on('closed', () => (mainWindow = undefined))
   flushBeforeClose(window)
-  window.once('ready-to-show', () => window.show())
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
 

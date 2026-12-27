@@ -1,7 +1,7 @@
 {
   "name": "writersnook",
   "productName": "WritersNook",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "description": "A desktop writing companion that keeps everything on your computer",
